@@ -71,7 +71,10 @@ public class AdminRowAdapter extends ListAdapter<AdminRow, AdminRowAdapter.ViewH
             photoBox.setVisibility(View.GONE);
         } else {
             photoBox.setVisibility(View.VISIBLE);
-            ((ImageView) view.findViewById(R.id.row_icon)).setImageResource(row.photoIcon);
+            ImageView icon = view.findViewById(R.id.row_icon);
+            icon.setImageResource(row.photoIcon);
+            icon.setBackgroundResource(row.photoCircle
+                    ? R.drawable.bg_circle_placeholder : R.drawable.bg_image_placeholder);
             Photos.load(view.findViewById(R.id.row_photo), row.photoUrl, row.photoCircle);
         }
         TextView badge = view.findViewById(R.id.row_badge);

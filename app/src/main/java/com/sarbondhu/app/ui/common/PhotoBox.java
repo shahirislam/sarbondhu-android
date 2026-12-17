@@ -24,6 +24,9 @@ public final class PhotoBox {
         TextView hint = root.findViewById(R.id.photo_hint);
         View progress = root.findViewById(R.id.photo_progress);
         ((ImageView) root.findViewById(R.id.photo_icon)).setImageResource(icon);
+        if (circle) {
+            box.setBackgroundResource(R.drawable.bg_circle_placeholder);
+        }
 
         Runnable refresh = () -> {
             byte[] pending = controller.getPending().getValue();
