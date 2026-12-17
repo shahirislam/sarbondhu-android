@@ -10,6 +10,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
+import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.sarbondhu.app.R;
@@ -30,7 +31,6 @@ public class PhotoPicker {
 
     private final ActivityResultLauncher<PickVisualMediaRequest> gallery;
     private final ActivityResultLauncher<Uri> camera;
-    private Uri cameraUri;
 
     public PhotoPicker(ActivityResultCaller caller, OnPicked onPicked) {
         gallery = caller.registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
@@ -39,8 +39,10 @@ public class PhotoPicker {
             }
         });
         camera = caller.registerForActivityResult(new ActivityResultContracts.TakePicture(), taken -> {
-            if (Boolean.TRUE.equals(taken) && cameraUri != null) {
-                onPicked.onPicked(cameraUri);
+            // Rebuilt from the fixed file, not kept in a field: turning the phone while the camera
+            // is open recreates this screen, and a remembered Uri would be lost with it.
+            if (Boolean.TRUE.equals(taken)) {
+                onPicked.onPicked(captureUri(contextOf(caller)));
             }
         });
     }
@@ -69,14 +71,22 @@ public class PhotoPicker {
                 .show();
     }
 
-    private void openCamera(Context context) {
+    private static Context contextOf(ActivityResultCaller caller) {
+        return caller instanceof Fragment ? ((Fragment) caller).requireContext() : (Context) caller;
+    }
+
+    /** Where the camera writes its photo; always the same file, so it survives the screen being rebuilt. */
+    private static Uri captureUri(Context context) {
         File dir = new File(context.getCacheDir(), "photos");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
         File file = new File(dir, "capture.jpg");
-        cameraUri = FileProvider.getUriForFile(context, context.getPackageName() + ".files", file);
+        return FileProvider.getUriForFile(context, context.getPackageName() + ".files", file);
+    }
+
+    private void openCamera(Context context) {
         try {
-            camera.launch(cameraUri);
+            camera.launch(captureUri(context));
         } catch (ActivityNotFoundException e) {
             Toast.makeText(context, R.string.no_camera, Toast.LENGTH_LONG).show();
         }
