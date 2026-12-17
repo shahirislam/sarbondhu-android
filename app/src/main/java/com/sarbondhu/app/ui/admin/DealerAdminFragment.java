@@ -66,7 +66,8 @@ public class DealerAdminFragment extends Fragment {
             rows.add(new AdminRow(shop.getId(), shop.getShopName(),
                     getString(R.string.dealer_row_subtitle, shop.getOwnerName(), shop.getDistrict()),
                     getString(shop.isActive() ? R.string.dealer_active : R.string.dealer_inactive),
-                    shop.isActive() ? R.color.stock_in : R.color.stock_out));
+                    shop.isActive() ? R.color.stock_in : R.color.stock_out)
+                    .withPhoto(shop.getPhotoUrl(), R.drawable.ic_person, true));
         }
         adapter.submitList(rows);
     }

@@ -68,7 +68,7 @@ public class FertilizerAdminFragment extends Fragment {
             rows.add(new AdminRow(f.getId(), f.getName(),
                     getString(R.string.fertilizer_row_subtitle, f.getCategory(),
                             BanglaNumber.format(f.getUnitPrice()), f.getUnit()),
-                    null, 0));
+                    null, 0).withPhoto(f.getImageUrl(), R.drawable.ic_fertilizer, false));
         }
         adapter.submitList(rows);
     }

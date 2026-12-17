@@ -18,14 +18,27 @@
         android:paddingStart="16dp"
         android:paddingEnd="4dp">
 
-        <ImageView
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            android:layout_gravity="top"
-            android:background="@drawable/bg_image_placeholder"
-            android:contentDescription="@string/owner_photo"
-            android:padding="8dp"
-            android:src="@drawable/ic_person" />
+        <FrameLayout
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="top">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_image_placeholder"
+                android:contentDescription="@string/owner_photo"
+                android:padding="12dp"
+                android:src="@drawable/ic_person" />
+
+            <ImageView
+                android:id="@+id/owner_photo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/owner_photo"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"

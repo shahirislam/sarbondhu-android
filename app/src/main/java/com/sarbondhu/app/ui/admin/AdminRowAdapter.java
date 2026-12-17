@@ -3,6 +3,7 @@ package com.sarbondhu.app.ui.admin;
 import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
@@ -12,6 +13,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.sarbondhu.app.util.Photos;
 import com.sarbondhu.app.R;
 
 import java.util.Objects;
@@ -32,7 +34,8 @@ public class AdminRowAdapter extends ListAdapter<AdminRow, AdminRowAdapter.ViewH
         @Override
         public boolean areContentsTheSame(@NonNull AdminRow a, @NonNull AdminRow b) {
             return a.title.equals(b.title) && a.subtitle.equals(b.subtitle)
-                    && Objects.equals(a.badgeText, b.badgeText) && a.badgeColor == b.badgeColor;
+                    && Objects.equals(a.badgeText, b.badgeText) && a.badgeColor == b.badgeColor
+                    && Objects.equals(a.photoUrl, b.photoUrl) && a.photoIcon == b.photoIcon;
         }
     };
 
@@ -63,6 +66,14 @@ public class AdminRowAdapter extends ListAdapter<AdminRow, AdminRowAdapter.ViewH
         TextView subtitle = view.findViewById(R.id.row_subtitle);
         subtitle.setText(row.subtitle);
         subtitle.setVisibility(row.subtitle.isEmpty() ? View.GONE : View.VISIBLE);
+        View photoBox = view.findViewById(R.id.row_photo_box);
+        if (row.photoIcon == 0) {
+            photoBox.setVisibility(View.GONE);
+        } else {
+            photoBox.setVisibility(View.VISIBLE);
+            ((ImageView) view.findViewById(R.id.row_icon)).setImageResource(row.photoIcon);
+            Photos.load(view.findViewById(R.id.row_photo), row.photoUrl, row.photoCircle);
+        }
         TextView badge = view.findViewById(R.id.row_badge);
         if (row.badgeText == null) {
             badge.setVisibility(View.GONE);

@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.sarbondhu.app.util.Photos;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.data.model.Fertilizer;
 import com.sarbondhu.app.data.model.FertilizerDetail;
@@ -98,6 +99,7 @@ public class FertilizerDetailActivity extends AppCompatActivity {
         Fertilizer fertilizer = detail.getFertilizer();
         setTitle(fertilizer.getName());
         name.setText(fertilizer.getName());
+        Photos.load(findViewById(R.id.photo), fertilizer.getImageUrl(), false);
         category.setText(getString(R.string.category, fertilizer.getCategory()));
         category.setVisibility(fertilizer.getCategory().isEmpty() ? View.GONE : View.VISIBLE);
         npkRatio.setText(getString(R.string.npk_ratio, BanglaNumber.toBangla(fertilizer.getNpkRatio())));

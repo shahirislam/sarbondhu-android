@@ -9,6 +9,7 @@ import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -20,6 +21,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.sarbondhu.app.util.Photos;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.data.model.ShopStock;
@@ -69,6 +71,7 @@ public class ShopStockAdapter extends ListAdapter<ShopStock, ShopStockAdapter.Vi
         private final TextView sellingPrice;
         private final TextView stockBadge;
         private final ImageButton callButton;
+        private final ImageView ownerPhoto;
 
         ViewHolder(View itemView) {
             super(itemView);
@@ -78,6 +81,7 @@ public class ShopStockAdapter extends ListAdapter<ShopStock, ShopStockAdapter.Vi
             sellingPrice = itemView.findViewById(R.id.selling_price);
             stockBadge = itemView.findViewById(R.id.stock_badge);
             callButton = itemView.findViewById(R.id.call_button);
+            ownerPhoto = itemView.findViewById(R.id.owner_photo);
         }
 
         void bind(ShopStock shopStock, String unit) {
@@ -85,6 +89,7 @@ public class ShopStockAdapter extends ListAdapter<ShopStock, ShopStockAdapter.Vi
             Shop shop = shopStock.getShop();
 
             shopName.setText(shop.getShopName());
+            Photos.load(ownerPhoto, shop.getPhotoUrl(), true);
             owner.setText(shop.getOwnerName());
             address.setText(shop.getLocationLine());
             sellingPrice.setText(context.getString(R.string.shop_price,

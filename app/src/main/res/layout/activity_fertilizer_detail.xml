@@ -80,6 +80,14 @@
                         android:contentDescription="@string/fertilizer_image"
                         android:padding="48dp"
                         android:src="@drawable/ic_fertilizer" />
+
+                    <ImageView
+                        android:id="@+id/photo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/fertilizer_image"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <TextView

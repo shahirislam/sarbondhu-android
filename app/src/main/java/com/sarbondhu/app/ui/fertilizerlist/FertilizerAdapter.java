@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
@@ -12,6 +13,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.sarbondhu.app.util.Photos;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.data.model.FertilizerItem;
 
@@ -59,14 +61,17 @@ public class FertilizerAdapter extends ListAdapter<FertilizerItem, FertilizerAda
     static class ViewHolder extends RecyclerView.ViewHolder {
 
         private final TextView name;
+        private final ImageView photo;
 
         ViewHolder(View itemView) {
             super(itemView);
             name = itemView.findViewById(R.id.name);
+            photo = itemView.findViewById(R.id.photo);
         }
 
         void bind(FertilizerItem item) {
             name.setText(item.getFertilizer().getName());
+            Photos.load(photo, item.getFertilizer().getImageUrl(), false);
         }
     }
 }
