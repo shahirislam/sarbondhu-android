@@ -77,8 +77,7 @@ public class ProfileFragment extends Fragment {
                 + line(R.string.field_phone, BanglaNumber.toBangla(shop.getPhone()))
                 + line(R.string.field_address, shop.getAddress())
                 + line(R.string.field_upazila, shop.getUpazila())
-                + line(R.string.field_district, shop.getDistrict())
-                + getString(R.string.profile_line, getString(R.string.username), shop.getUsername());
+                + getString(R.string.profile_line, getString(R.string.field_district), shop.getDistrict());
     }
 
     private String line(@StringRes int label, String value) {

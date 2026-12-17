@@ -42,7 +42,7 @@
     <string name="username">ইউজারনেম</string>
     <string name="mobile_number">মোবাইল নম্বর</string>
     <string name="password">পাসওয়ার্ড</string>
-    <string name="login_demo_hint">ডেমো অ্যাকাউন্ট — অ্যাডমিন: admin / admin123, ডিলার: dealer1 / dealer123</string>
+    <string name="login_demo_hint">ডেমো ডিলার: 01810000001 / Dealer@123</string>
     <string name="error_fields_required">মোবাইল নম্বর ও পাসওয়ার্ড দিন</string>
     <string name="error_wrong_credentials">মোবাইল নম্বর বা পাসওয়ার্ড ভুল</string>
     <string name="error_dealer_inactive">এই ডিলার অ্যাকাউন্টটি নিষ্ক্রিয়। অ্যাডমিনের সাথে যোগাযোগ করুন।</string>
@@ -102,7 +102,7 @@
     <string name="new_password">নতুন পাসওয়ার্ড</string>
     <string name="password_reset_done">পাসওয়ার্ড পরিবর্তন হয়েছে</string>
     <string name="error_username_taken">এই ইউজারনেমটি আগে থেকেই আছে</string>
-    <string name="error_password_short">পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে</string>
+    <string name="error_password_short">পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে</string>
     <string name="dealer_active">সক্রিয়</string>
     <string name="dealer_inactive">নিষ্ক্রিয়</string>
     <string name="dealer_row_subtitle">%1$s · %2$s</string>

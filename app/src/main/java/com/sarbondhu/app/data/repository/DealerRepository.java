@@ -6,6 +6,10 @@ import android.content.Context;
 
 import com.sarbondhu.app.data.model.Admin;
 import com.sarbondhu.app.data.model.Shop;
+import com.google.gson.JsonObject;
+import com.sarbondhu.app.data.remote.ApiClient;
+import com.sarbondhu.app.data.remote.ApiException;
+import com.sarbondhu.app.data.remote.RemoteMapper;
 import com.sarbondhu.app.data.store.MockDataStore;
 
 import java.io.IOException;
@@ -18,16 +22,26 @@ public class DealerRepository {
     private static volatile DealerRepository instance;
 
     private final MockDataStore store;
+    private final ApiClient api;
 
     public DealerRepository(MockDataStore store) {
+        this(store, null);
+    }
+
+    public DealerRepository(ApiClient api) {
+        this(null, api);
+    }
+
+    public DealerRepository(MockDataStore store, ApiClient api) {
         this.store = store;
+        this.api = api;
     }
 
     public static DealerRepository getInstance(Context context) {
         if (instance == null) {
             synchronized (DealerRepository.class) {
                 if (instance == null) {
-                    instance = new DealerRepository(MockDataStore.getInstance(context));
+                    instance = new DealerRepository(MockDataStore.getInstance(context), ApiClient.get());
                 }
             }
         }
@@ -95,18 +109,23 @@ public class DealerRepository {
         }
     }
 
-    /** Dealer changes their own password; the current one must match. */
-    public void changePassword(String id, String currentPassword, String newPassword)
-            throws IOException, DataException {
-        synchronized (store) {
-            store.ensureLoaded();
-            int index = requireIndex(id);
-            Shop shop = store.shops().get(index);
-            if (!shop.getPassword().equals(currentPassword)) {
-                throw new DataException(DataException.Reason.WRONG_PASSWORD);
-            }
-            store.shops().set(index, shop.withPassword(newPassword));
-            ActivityLog.add(store, "ডিলার নিজের পাসওয়ার্ড পরিবর্তন করেছেন: " + shop.getShopName());
+    /** The logged-in dealer's own shop. */
+    public Shop getOwnProfile() throws IOException {
+        JsonObject data = api.get("dealer/profile").getAsJsonObject();
+        return RemoteMapper.shop(data.getAsJsonObject("dealer"));
+    }
+
+    /** The logged-in user changes their own password; the current one must match. */
+    public void changePassword(String currentPassword, String newPassword) throws DataException {
+        JsonObject body = new JsonObject();
+        body.addProperty("currentPassword", currentPassword);
+        body.addProperty("newPassword", newPassword);
+        try {
+            api.patch("auth/password", body);
+        } catch (ApiException e) {
+            throw DataException.from(e);
+        } catch (IOException e) {
+            throw new DataException(DataException.Reason.NETWORK, e);
         }
     }
 

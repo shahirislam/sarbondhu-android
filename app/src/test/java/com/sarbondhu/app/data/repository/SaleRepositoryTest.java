@@ -5,207 +5,148 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.sarbondhu.app.data.model.CartLine;
 import com.sarbondhu.app.data.model.DealerDashboard;
+import com.sarbondhu.app.data.model.DealerStockRow;
 import com.sarbondhu.app.data.model.Sale;
-import com.sarbondhu.app.data.model.SaleItem;
-import com.sarbondhu.app.data.store.MockDataStore;
-
-import org.junit.Before;
-import org.junit.Test;
+import com.sarbondhu.app.data.remote.ApiClient;
+import com.sarbondhu.app.data.remote.Fixtures;
+import com.sarbondhu.app.data.remote.RemoteMapper;
 
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 
+import okhttp3.OkHttpClient;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
 public class SaleRepositoryTest {
 
-    private MockDataStore store;
-    private SaleRepository sales;
-    private StockRepository stock;
+    private MockWebServer server;
+    private SaleRepository repository;
 
     @Before
     public void setUp() throws IOException {
-        store = TestStores.storeWithSales();
-        sales = new SaleRepository(store, () -> TestStores.NOW);
-        stock = new StockRepository(store);
+        server = new MockWebServer();
+        server.start();
+        repository = new SaleRepository(new ApiClient(server.url("/api/v1/").toString(), new OkHttpClient()));
+    }
+
+    @After
+    public void tearDown() throws IOException {
+        server.shutdown();
+    }
+
+    private void enqueue(int code, String body) {
+        server.enqueue(new MockResponse().setResponseCode(code).setBody(body));
     }
 
     @Test
-    public void seededRelativeDatesBecomeTimestamps() throws IOException {
-        Sale todaySale = sales.getSales("10").get(0); // SB-0002, today 11:30
-        assertEquals("SB-0002", todaySale.getInvoiceNo());
-        assertEquals(TestStores.at(2026, Calendar.OCTOBER, 13, 11, 30), todaySale.getTimestamp());
+    public void createSalePostsItemsAndReturnsInvoice() throws Exception {
+        enqueue(201, Fixtures.ok("{\"invoice\":" + Fixtures.INVOICE + "}"));
 
-        Sale old = sales.getSales("10").get(3);
-        assertEquals(TestStores.at(2026, Calendar.SEPTEMBER, 23, 10, 0), old.getTimestamp());
+        Sale sale = repository.createSale(" করিম ", "", Arrays.asList(new CartLine("f1", 10), new CartLine("f2", 5)));
+
+        assertEquals("SB-0001", sale.getInvoiceNo());
+        assertEquals(525.0, sale.getTotal(), 0.0);
+        RecordedRequest request = server.takeRequest();
+        assertEquals("/api/v1/dealer/invoices", request.getPath());
+        JsonObject body = JsonParser.parseString(request.getBody().readUtf8()).getAsJsonObject();
+        assertEquals("করিম", body.get("buyerName").getAsString());
+        assertFalse(body.has("buyerPhone"));
+        assertEquals("f2", body.getAsJsonArray("items").get(1).getAsJsonObject().get("fertilizerId").getAsString());
+        assertEquals(5.0, body.getAsJsonArray("items").get(1).getAsJsonObject().get("quantity").getAsDouble(), 0.0);
     }
 
     @Test
-    public void seededSalesAreNeverInTheFuture() throws IOException {
-        com.sarbondhu.app.data.model.MockData data = new com.sarbondhu.app.data.model.MockData(
-                Collections.singletonList(TestStores.fertilizer(1, "ইউরিয়া")),
-                Collections.singletonList(TestStores.dealer(10, "dealer10", true)),
-                Collections.emptyList());
-        data.setSales(Collections.singletonList(
-                TestStores.sale(1, 10, 0, "23:59", new SaleItem("1", 1, 27))));
-        MockDataStore early = new MockDataStore(() -> data, () -> TestStores.NOW);
-        early.ensureLoaded();
-
-        assertTrue(early.sales().get(0).getTimestamp() <= TestStores.NOW);
-    }
-
-    @Test
-    public void decimalQuantitiesSellDownToExactlyZero() throws Exception {
-        stock.setStock("10", "2", 0.3, 25);
-
-        for (int i = 0; i < 3; i++) {
-            sales.createSale("10", "", "", Collections.singletonList(new CartLine("2", 0.1)));
-        }
-
-        assertEquals(0.0, stock.getDealerStock("10").get(1).getQuantity(), 0.0);
-    }
-
-    @Test
-    public void recentSeedNeverFallsOnYesterday() throws IOException {
-        long justAfterMidnight = TestStores.at(2026, Calendar.OCTOBER, 13, 0, 30);
-        com.sarbondhu.app.data.model.MockData data = new com.sarbondhu.app.data.model.MockData(
-                Collections.singletonList(TestStores.fertilizer(1, "ইউরিয়া")),
-                Collections.singletonList(TestStores.dealer(10, "dealer10", true)),
-                Collections.emptyList());
-        data.setSales(Collections.singletonList(
-                TestStores.recentSale(1, 10, 240, new SaleItem("1", 1, 27))));
-        MockDataStore early = new MockDataStore(() -> data, () -> justAfterMidnight);
-        early.ensureLoaded();
-
-        long ts = early.sales().get(0).getTimestamp();
-        assertTrue(ts >= TestStores.at(2026, Calendar.OCTOBER, 13, 0, 0));
-        assertTrue(ts <= justAfterMidnight);
-    }
-
-    @Test
-    public void newSaleIsListedFirst() throws Exception {
-        Sale sale = sales.createSale("10", "", "", Collections.singletonList(new CartLine("1", 1)));
-
-        assertEquals(sale.getId(), sales.getSales("10").get(0).getId());
-    }
-
-    @Test
-    public void seededItemsGetNameAndUnitSnapshot() throws IOException {
-        SaleItem item = sales.getSales("10").get(3).getItems().get(0);
-        assertEquals("ইউরিয়া", item.getFertilizerName());
-        assertEquals("কেজি", item.getUnit());
-        assertEquals(26.0, item.getUnitPrice(), 0.001);
-    }
-
-    @Test
-    public void salesAreNewestFirstAndOnlyThisDealers() throws IOException {
-        List<Sale> list = sales.getSales("10");
-        assertEquals(4, list.size());
-        for (int i = 1; i < list.size(); i++) {
-            assertTrue(list.get(i - 1).getTimestamp() >= list.get(i).getTimestamp());
+    public void insufficientStockIsReported() throws Exception {
+        enqueue(400, "{\"success\":false,\"message\":\"Insufficient available stock\","
+                + "\"errors\":[{\"field\":\"items[1].quantity\",\"message\":\"Insufficient available stock\"}]}");
+        try {
+            repository.createSale("", "", Collections.singletonList(new CartLine("f1", 999)));
+            fail("expected DataException");
+        } catch (DataException e) {
+            assertEquals(DataException.Reason.INSUFFICIENT_STOCK, e.getReason());
         }
     }
 
     @Test
-    public void createSaleDeductsStockAndAssignsNextInvoice() throws Exception {
-        Sale sale = sales.createSale("10", " রহিম ", "0171",
-                Arrays.asList(new CartLine("1", 100), new CartLine("2", 15)));
-
-        assertEquals("SB-0006", sale.getInvoiceNo());
-        assertEquals("রহিম", sale.getCustomerName());
-        assertEquals(TestStores.NOW, sale.getTimestamp());
-        assertEquals(100 * 27.0 + 15 * 25.0, sale.getTotal(), 0.001);
-        assertEquals("ইউরিয়া", sale.getItems().get(0).getFertilizerName());
-        assertEquals(400.0, stock.getDealerStock("10").get(0).getQuantity(), 0.001);
-        assertEquals(25.0, stock.getDealerStock("10").get(1).getQuantity(), 0.001);
-        assertEquals(sale.getId(), sales.getSales("10").get(0).getId());
-        assertTrue(store.activities().get(0).getMessage().contains("SB-0006"));
+    public void emptyCartIsRejectedWithoutCallingServer() throws Exception {
+        try {
+            repository.createSale("", "", Collections.emptyList());
+            fail("expected DataException");
+        } catch (DataException e) {
+            assertEquals(DataException.Reason.EMPTY_CART, e.getReason());
+        }
+        assertEquals(0, server.getRequestCount());
     }
 
     @Test
-    public void unitPriceIsCopiedSoLaterPriceChangesDontRewriteHistory() throws Exception {
-        Sale sale = sales.createSale("10", "", "", Collections.singletonList(new CartLine("1", 1)));
-        stock.setStock("10", "1", 300, 99);
-
-        assertEquals(27.0, sales.getSales("10").get(0).getItems().get(0).getUnitPrice(), 0.001);
-        assertEquals(sale.getId(), sales.getSales("10").get(0).getId());
+    public void networkFailureDuringSaleIsNetworkReason() throws Exception {
+        server.shutdown();
+        try {
+            repository.createSale("", "", Collections.singletonList(new CartLine("f1", 1)));
+            fail("expected DataException");
+        } catch (DataException e) {
+            assertEquals(DataException.Reason.NETWORK, e.getReason());
+        }
     }
 
     @Test
-    public void insufficientStockChangesNothing() throws IOException {
-        int before = sales.getSales("10").size();
-        assertReason(DataException.Reason.INSUFFICIENT_STOCK, () -> sales.createSale("10", "", "",
-                Arrays.asList(new CartLine("1", 10), new CartLine("2", 41))));
+    public void salesHistoryComesFromInvoices() throws Exception {
+        enqueue(200, Fixtures.ok("{\"invoices\":[" + Fixtures.INVOICE + "],\"pagination\":{\"total\":1}}"));
 
-        assertEquals(500.0, stock.getDealerStock("10").get(0).getQuantity(), 0.001);
-        assertEquals(before, sales.getSales("10").size());
+        List<Sale> sales = repository.getSales();
+
+        assertEquals(1, sales.size());
+        assertEquals("SB-0001", sales.get(0).getInvoiceNo());
+        assertEquals("/api/v1/dealer/invoices?limit=100", server.takeRequest().getPath());
     }
 
     @Test
-    public void duplicateLinesAreSummedForTheStockCheck() throws IOException {
-        assertReason(DataException.Reason.INSUFFICIENT_STOCK, () -> sales.createSale("10", "", "",
-                Arrays.asList(new CartLine("2", 30), new CartLine("2", 30))));
-        assertEquals(40.0, stock.getDealerStock("10").get(1).getQuantity(), 0.001);
+    public void dashboardMapsFiguresStockAndRecentSales() throws Exception {
+        enqueue(200, Fixtures.ok("{\"today\":{\"count\":1,\"revenue\":525},\"month\":{\"count\":4,\"revenue\":1405},"
+                + "\"stock\":[" + Fixtures.STOCK_ROW + "," + Fixtures.EMPTY_STOCK_ROW + "],"
+                + "\"recentInvoices\":[" + Fixtures.INVOICE + "]}"));
+
+        DealerDashboard dashboard = repository.getDealerDashboard();
+
+        assertEquals(1, dashboard.getTodayCount());
+        assertEquals(525.0, dashboard.getTodayRevenue(), 0.0);
+        assertEquals(4, dashboard.getMonthCount());
+        assertEquals(1405.0, dashboard.getMonthRevenue(), 0.0);
+        assertEquals(1, dashboard.getStock().size());
+        assertEquals(1, dashboard.getRecentSales().size());
     }
 
     @Test
-    public void emptyCartAndZeroQuantityAreRejected() {
-        assertReason(DataException.Reason.EMPTY_CART,
-                () -> sales.createSale("10", "", "", Collections.emptyList()));
-        assertReason(DataException.Reason.INVALID_AMOUNT,
-                () -> sales.createSale("10", "", "", Collections.singletonList(new CartLine("1", 0))));
+    public void sellableStockSkipsEmptyRows() throws Exception {
+        enqueue(200, Fixtures.ok("{\"today\":{},\"month\":{},\"stock\":[" + Fixtures.STOCK_ROW + ","
+                + Fixtures.EMPTY_STOCK_ROW + "],\"recentInvoices\":[]}"));
+
+        List<DealerStockRow> rows = repository.getSellableStock();
+
+        assertEquals(1, rows.size());
+        assertEquals("f1", rows.get(0).getFertilizer().getId());
     }
 
     @Test
-    public void inactiveDealerCannotSell() {
-        assertReason(DataException.Reason.DEALER_INACTIVE,
-                () -> sales.createSale("20", "", "", Collections.singletonList(new CartLine("1", 1))));
-    }
+    public void searchMatchesInvoiceCustomerAndFertilizer() {
+        Sale sale = RemoteMapper.invoice(JsonParser.parseString(Fixtures.INVOICE).getAsJsonObject());
 
-    @Test
-    public void fertilizerTheDealerNeverStockedIsInsufficient() throws Exception {
-        new FertilizerRepository(store).addFertilizer(TestStores.fertilizer(0, "নতুন"));
-        assertReason(DataException.Reason.INSUFFICIENT_STOCK,
-                () -> sales.createSale("10", "", "", Collections.singletonList(new CartLine("3", 1))));
-    }
-
-    @Test
-    public void dashboardCountsTodayAndThisMonth() throws IOException {
-        DealerDashboard dashboard = sales.getDealerDashboard("10");
-
-        assertEquals(2, dashboard.getTodayCount());
-        assertEquals(10 * 27 + 5 * 27 + 2 * 25, dashboard.getTodayRevenue(), 0.001);
-        assertEquals(3, dashboard.getMonthCount());
-        assertEquals(10 * 27 + 5 * 27 + 2 * 25 + 4 * 25, dashboard.getMonthRevenue(), 0.001);
-        assertEquals(2, dashboard.getStock().size());
-        assertEquals(4, dashboard.getRecentSales().size());
-    }
-
-    @Test
-    public void searchMatchesInvoiceCustomerAndFertilizer() throws IOException {
-        Sale sale = sales.getSales("10").get(0); // SB-0002: urea + TSP, customer "ক্রেতা 2"
-        assertTrue(SaleRepository.matches(sale, "sb-0002"));
-        assertTrue(SaleRepository.matches(sale, "ক্রেতা 2"));
-        assertTrue(SaleRepository.matches(sale, "টিএসপি"));
+        assertTrue(SaleRepository.matches(sale, "sb-0001"));
+        assertTrue(SaleRepository.matches(sale, "করিম"));
+        assertTrue(SaleRepository.matches(sale, "urea"));
         assertTrue(SaleRepository.matches(sale, "  "));
         assertFalse(SaleRepository.matches(sale, "জিপসাম"));
-    }
-
-    private interface Action {
-        void run() throws Exception;
-    }
-
-    private static void assertReason(DataException.Reason reason, Action action) {
-        try {
-            action.run();
-            fail("expected " + reason);
-        } catch (DataException e) {
-            assertEquals(reason, e.getReason());
-        } catch (Exception e) {
-            fail("unexpected " + e);
-        }
     }
 }

@@ -49,7 +49,6 @@ public class NewSaleViewModel extends AndroidViewModel {
     }
 
     private final SaleRepository sales;
-    private final StockRepository stock;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final MutableLiveData<UiState<List<DealerStockRow>>> available = new MutableLiveData<>();
     private final MutableLiveData<List<CartEntry>> cart = new MutableLiveData<>(Collections.emptyList());
@@ -60,7 +59,6 @@ public class NewSaleViewModel extends AndroidViewModel {
     public NewSaleViewModel(@NonNull Application application) {
         super(application);
         sales = SaleRepository.getInstance(application);
-        stock = StockRepository.getInstance(application);
     }
 
     public LiveData<UiState<List<DealerStockRow>>> getAvailable() {
@@ -157,16 +155,13 @@ public class NewSaleViewModel extends AndroidViewModel {
             return;
         }
         saving.setValue(true);
-        String dealerId = Session.get().getUserId();
         executor.execute(() -> {
             try {
-                Sale sale = sales.createSale(dealerId, customerName, customerPhone, lines);
+                Sale sale = sales.createSale(customerName, customerPhone, lines);
                 cart.postValue(Collections.emptyList()); // adding is blocked while saving
                 completed.postValue(new Event<>(sale));
             } catch (DataException e) {
                 message.postValue(new Event<>(Errors.messageFor(e.getReason())));
-            } catch (IOException e) {
-                message.postValue(new Event<>(R.string.error_load_data));
             }
             try {
                 available.postValue(UiState.success(sellable()));
@@ -183,13 +178,7 @@ public class NewSaleViewModel extends AndroidViewModel {
     }
 
     private List<DealerStockRow> sellable() throws IOException {
-        List<DealerStockRow> rows = new ArrayList<>();
-        for (DealerStockRow row : stock.getDealerStock(Session.get().getUserId())) {
-            if (row.getQuantity() > 0) {
-                rows.add(row);
-            }
-        }
-        return rows;
+        return sales.getSellableStock();
     }
 
     @Override

@@ -76,15 +76,6 @@ public class DealerRepositoryTest {
     }
 
     @Test
-    public void changePasswordNeedsCurrentPassword() throws Exception {
-        assertReason(DataException.Reason.WRONG_PASSWORD,
-                () -> dealers.changePassword("10", "nope", "newpass1"));
-        dealers.changePassword("10", "dealer123", "newpass1");
-
-        assertEquals("newpass1", dealers.getDealer("10").getPassword());
-    }
-
-    @Test
     public void unknownDealerIsNotFound() throws IOException {
         assertReason(DataException.Reason.NOT_FOUND, () -> dealers.setActive("99", false));
     }

@@ -21,6 +21,17 @@ public final class Fixtures {
             + "\"user\":{\"_id\":\"u1\",\"name\":\"Karim\",\"phone\":\"01810000009\"}},"
             + "\"availableQuantity\":120,\"pricePerUnit\":27,\"sellingPrice\":30,\"unit\":\"kg\",\"distanceKm\":null}";
 
+    public static final String INVOICE = "{\"invoiceNo\":\"SB-0001\",\"buyerName\":\"করিম\",\"buyerPhone\":null,"
+            + "\"soldAt\":\"2026-12-18T04:30:00.000Z\",\"total\":525,\"items\":["
+            + "{\"fertilizer\":{\"_id\":\"f1\",\"name\":\"Mock Urea\",\"unit\":\"kg\"},\"quantity\":10,\"unitPrice\":30,\"totalPrice\":300},"
+            + "{\"fertilizer\":{\"_id\":\"f2\",\"name\":\"Mock DAP\",\"unit\":\"kg\"},\"quantity\":5,\"unitPrice\":45,\"totalPrice\":225}]}";
+
+    public static final String STOCK_ROW = "{\"fertilizer\":{\"_id\":\"f1\",\"name\":\"Mock Urea\",\"type\":\"Urea\","
+            + "\"unit\":\"kg\",\"pricePerUnit\":27},\"quantity\":90,\"sellingPrice\":30,\"hasStock\":true}";
+
+    public static final String EMPTY_STOCK_ROW = "{\"fertilizer\":{\"_id\":\"f3\",\"name\":\"Mock MOP\",\"unit\":\"kg\","
+            + "\"pricePerUnit\":32},\"quantity\":0,\"sellingPrice\":32,\"hasStock\":false}";
+
     public static String ok(String data) {
         return "{\"success\":true,\"message\":\"ok\",\"data\":" + data + "}";
     }

@@ -3,12 +3,19 @@ package com.sarbondhu.app.data.remote;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.sarbondhu.app.data.model.DealerStockRow;
 import com.sarbondhu.app.data.model.Fertilizer;
+import com.sarbondhu.app.data.model.Sale;
+import com.sarbondhu.app.data.model.SaleItem;
 import com.sarbondhu.app.data.model.Shop;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /** Turns API JSON into the app's models. Missing fields become empty values, never crashes. */
 public final class RemoteMapper {
@@ -39,6 +46,49 @@ public final class RemoteMapper {
         return new Shop(str(dealer, "_id"), str(dealer, "shopName"), str(user, "name"), phone,
                 str(dealer, "district"), str(dealer, "upazila"), str(dealer, "shopAddress"),
                 null, null, active);
+    }
+
+    /** An invoice ({@code invoiceNo, buyerName, soldAt, items[]}) as a sale; its id is the invoice number. */
+    public static Sale invoice(JsonObject json) {
+        List<SaleItem> items = new ArrayList<>();
+        for (JsonElement element : arr(json, "items")) {
+            JsonObject item = element.getAsJsonObject();
+            JsonObject fertilizer = obj(item, "fertilizer");
+            items.add(new SaleItem(str(fertilizer, "_id"), num(item, "quantity"), num(item, "unitPrice"),
+                    str(fertilizer, "name"), unitLabel(str(fertilizer, "unit"))));
+        }
+        String invoiceNo = str(json, "invoiceNo");
+        return Sale.made(invoiceNo, invoiceNo, null, str(json, "buyerName"), str(json, "buyerPhone"),
+                timestamp(str(json, "soldAt")), items);
+    }
+
+    /** A dealer stock row ({@code fertilizer, quantity, sellingPrice, hasStock}). */
+    public static DealerStockRow stockRow(JsonObject json) {
+        JsonObject fertilizer = obj(json, "fertilizer");
+        return new DealerStockRow(fertilizer(fertilizer == null ? new JsonObject() : fertilizer),
+                num(json, "quantity"), num(json, "sellingPrice"),
+                json.has("hasStock") && json.get("hasStock").getAsBoolean());
+    }
+
+    /** ISO-8601 UTC time from the server in milliseconds; 0 when it cannot be read. */
+    public static long timestamp(String iso) {
+        if (iso == null || iso.isEmpty()) {
+            return 0;
+        }
+        String[] patterns = {"yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX"};
+        for (String pattern : patterns) {
+            SimpleDateFormat format = new SimpleDateFormat(pattern, Locale.ROOT);
+            format.setTimeZone(TimeZone.getTimeZone("UTC"));
+            try {
+                Date date = format.parse(iso);
+                if (date != null) {
+                    return date.getTime();
+                }
+            } catch (ParseException ignored) {
+                // try the next pattern
+            }
+        }
+        return 0;
     }
 
     public static String unitLabel(String code) {

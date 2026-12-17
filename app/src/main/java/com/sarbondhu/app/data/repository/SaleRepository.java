@@ -1,161 +1,125 @@
 package com.sarbondhu.app.data.repository;
 
-import java.util.Objects;
-
 import android.content.Context;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.sarbondhu.app.data.model.CartLine;
 import com.sarbondhu.app.data.model.DealerDashboard;
 import com.sarbondhu.app.data.model.DealerStockRow;
-import com.sarbondhu.app.data.model.Fertilizer;
 import com.sarbondhu.app.data.model.Sale;
 import com.sarbondhu.app.data.model.SaleItem;
-import com.sarbondhu.app.data.model.Shop;
-import com.sarbondhu.app.data.model.Stock;
-import com.sarbondhu.app.data.store.MockDataStore;
-import com.sarbondhu.app.util.BanglaNumber;
-import com.sarbondhu.app.util.Quantity;
+import com.sarbondhu.app.data.remote.ApiClient;
+import com.sarbondhu.app.data.remote.ApiException;
+import com.sarbondhu.app.data.remote.RemoteMapper;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.function.LongSupplier;
 
-/** Dealer sales. A sale is all-or-nothing: every line is checked before stock changes. */
+/**
+ * The logged-in dealer's sales, through the API. The server knows which dealer is calling from
+ * the login token. Blocking: call off the main thread.
+ */
 public class SaleRepository {
-
-    private static final int RECENT_SALES = 5;
 
     private static volatile SaleRepository instance;
 
-    private final MockDataStore store;
-    private final LongSupplier clock;
-    private final StockRepository stock;
+    private final ApiClient api;
 
-    public SaleRepository(MockDataStore store, LongSupplier clock) {
-        this.store = store;
-        this.clock = clock;
-        this.stock = new StockRepository(store);
+    public SaleRepository(ApiClient api) {
+        this.api = api;
     }
 
     public static SaleRepository getInstance(Context context) {
         if (instance == null) {
             synchronized (SaleRepository.class) {
                 if (instance == null) {
-                    instance = new SaleRepository(MockDataStore.getInstance(context),
-                            System::currentTimeMillis);
+                    instance = new SaleRepository(ApiClient.get());
                 }
             }
         }
         return instance;
     }
 
-    public Sale createSale(String shopId, String customerName, String customerPhone, List<CartLine> lines)
-            throws IOException, DataException {
-        if (lines.isEmpty()) {
+    /** All-or-nothing sale of every cart line on one invoice. */
+    public Sale createSale(String customerName, String customerPhone, List<CartLine> lines)
+            throws DataException {
+        if (lines == null || lines.isEmpty()) {
             throw new DataException(DataException.Reason.EMPTY_CART);
         }
-        Map<String, Double> wanted = new LinkedHashMap<>();
+        JsonObject body = new JsonObject();
+        putIfText(body, "buyerName", customerName);
+        putIfText(body, "buyerPhone", customerPhone);
+        JsonArray items = new JsonArray();
         for (CartLine line : lines) {
-            double quantity = line.getQuantity();
-            if (!(quantity > 0) || Double.isInfinite(quantity)) {
-                throw new DataException(DataException.Reason.INVALID_AMOUNT);
-            }
-            Double sum = wanted.get(line.getFertilizerId());
-            wanted.put(line.getFertilizerId(), Quantity.round((sum == null ? 0 : sum) + quantity));
+            JsonObject item = new JsonObject();
+            item.addProperty("fertilizerId", line.getFertilizerId());
+            item.addProperty("quantity", line.getQuantity());
+            items.add(item);
         }
-
-        synchronized (store) {
-            store.ensureLoaded();
-            Shop shop = findShop(shopId);
-            if (shop == null) {
-                throw new DataException(DataException.Reason.NOT_FOUND);
-            }
-            if (!shop.isActive()) {
-                throw new DataException(DataException.Reason.DEALER_INACTIVE);
-            }
-
-            // Check every line before changing anything.
-            List<SaleItem> items = new ArrayList<>();
-            for (Map.Entry<String, Double> entry : wanted.entrySet()) {
-                Fertilizer fertilizer = findFertilizer(entry.getKey());
-                if (fertilizer == null) {
-                    throw new DataException(DataException.Reason.NOT_FOUND);
-                }
-                Stock held = findStock(shopId, entry.getKey());
-                if (held == null || Quantity.exceeds(entry.getValue(), held.getQuantity())) {
-                    throw new DataException(DataException.Reason.INSUFFICIENT_STOCK);
-                }
-                items.add(new SaleItem(fertilizer.getId(), entry.getValue(), held.getSellingPrice(),
-                        fertilizer.getName(), fertilizer.getUnit()));
-            }
-
-            for (SaleItem item : items) {
-                Stock held = findStock(shopId, item.getFertilizerId());
-                replaceStock(held, new Stock(shopId, item.getFertilizerId(),
-                        Quantity.round(held.getQuantity() - item.getQuantity()), held.getSellingPrice()));
-            }
-            Sale sale = Sale.made(store.nextSaleId(), store.nextInvoiceNo(), shopId,
-                    customerName.trim(), customerPhone.trim(), clock.getAsLong(), items);
-            store.sales().add(sale);
-            ActivityLog.add(store, "বিক্রয় " + sale.getInvoiceNo() + ": " + shop.getShopName()
-                    + " – ৳" + BanglaNumber.format(sale.getTotal()));
-            return sale;
+        body.add("items", items);
+        try {
+            JsonObject data = api.post("dealer/invoices", body).getAsJsonObject();
+            return RemoteMapper.invoice(data.getAsJsonObject("invoice"));
+        } catch (ApiException e) {
+            throw DataException.from(e);
+        } catch (IOException e) {
+            throw new DataException(DataException.Reason.NETWORK, e);
         }
     }
 
-    /** This dealer's sales, newest first. */
-    public List<Sale> getSales(String shopId) throws IOException {
-        synchronized (store) {
-            store.ensureLoaded();
-            List<Sale> result = new ArrayList<>();
-            for (Sale sale : store.sales()) {
-                if (Objects.equals(sale.getShopId(), shopId)) {
-                    result.add(sale);
-                }
-            }
-            result.sort((a, b) -> Long.compare(b.getTimestamp(), a.getTimestamp()));
-            return result;
+    /** Newest first. */
+    public List<Sale> getSales() throws IOException {
+        JsonObject data = api.get("dealer/invoices?limit=100").getAsJsonObject();
+        List<Sale> sales = new ArrayList<>();
+        for (JsonElement element : RemoteMapper.arr(data, "invoices")) {
+            sales.add(RemoteMapper.invoice(element.getAsJsonObject()));
         }
+        return sales;
     }
 
-    public DealerDashboard getDealerDashboard(String shopId) throws IOException {
-        synchronized (store) {
-            List<Sale> sales = getSales(shopId);
-            Calendar now = Calendar.getInstance();
-            now.setTimeInMillis(clock.getAsLong());
-            Calendar at = Calendar.getInstance();
+    /** Today's and this month's figures, stock the dealer holds and the latest sales. */
+    public DealerDashboard getDealerDashboard() throws IOException {
+        JsonObject data = api.get("dealer/dashboard").getAsJsonObject();
+        JsonObject today = RemoteMapper.obj(data, "today");
+        JsonObject month = RemoteMapper.obj(data, "month");
+        List<Sale> recent = new ArrayList<>();
+        for (JsonElement element : RemoteMapper.arr(data, "recentInvoices")) {
+            recent.add(RemoteMapper.invoice(element.getAsJsonObject()));
+        }
+        return new DealerDashboard((int) RemoteMapper.num(today, "count"), RemoteMapper.num(today, "revenue"),
+                (int) RemoteMapper.num(month, "count"), RemoteMapper.num(month, "revenue"),
+                heldStock(data), recent);
+    }
 
-            int todayCount = 0;
-            int monthCount = 0;
-            double todayRevenue = 0;
-            double monthRevenue = 0;
-            for (Sale sale : sales) {
-                at.setTimeInMillis(sale.getTimestamp());
-                boolean sameMonth = at.get(Calendar.YEAR) == now.get(Calendar.YEAR)
-                        && at.get(Calendar.MONTH) == now.get(Calendar.MONTH);
-                if (sameMonth) {
-                    monthCount++;
-                    monthRevenue += sale.getTotal();
-                    if (at.get(Calendar.DAY_OF_MONTH) == now.get(Calendar.DAY_OF_MONTH)) {
-                        todayCount++;
-                        todayRevenue += sale.getTotal();
-                    }
-                }
+    /** Fertilizers the dealer has stock of, to sell. */
+    public List<DealerStockRow> getSellableStock() throws IOException {
+        List<DealerStockRow> rows = new ArrayList<>();
+        for (DealerStockRow row : heldStock(api.get("dealer/dashboard").getAsJsonObject())) {
+            if (row.getQuantity() > 0) {
+                rows.add(row);
             }
+        }
+        return rows;
+    }
 
-            List<DealerStockRow> held = new ArrayList<>();
-            for (DealerStockRow row : stock.getDealerStock(shopId)) {
-                if (row.hasStock()) {
-                    held.add(row);
-                }
+    private static List<DealerStockRow> heldStock(JsonObject data) {
+        List<DealerStockRow> rows = new ArrayList<>();
+        for (JsonElement element : RemoteMapper.arr(data, "stock")) {
+            DealerStockRow row = RemoteMapper.stockRow(element.getAsJsonObject());
+            if (row.hasStock()) {
+                rows.add(row);
             }
-            return new DealerDashboard(todayCount, todayRevenue, monthCount, monthRevenue, held,
-                    new ArrayList<>(sales.subList(0, Math.min(RECENT_SALES, sales.size()))));
+        }
+        return rows;
+    }
+
+    private static void putIfText(JsonObject body, String key, String value) {
+        if (value != null && !value.trim().isEmpty()) {
+            body.addProperty(key, value.trim());
         }
     }
 
@@ -176,37 +140,5 @@ public class SaleRepository {
             }
         }
         return false;
-    }
-
-    private void replaceStock(Stock old, Stock replacement) {
-        List<Stock> stocks = store.stocks();
-        stocks.set(stocks.indexOf(old), replacement);
-    }
-
-    private Stock findStock(String shopId, String fertilizerId) {
-        for (Stock s : store.stocks()) {
-            if (Objects.equals(s.getShopId(), shopId) && Objects.equals(s.getFertilizerId(), fertilizerId)) {
-                return s;
-            }
-        }
-        return null;
-    }
-
-    private Shop findShop(String id) {
-        for (Shop shop : store.shops()) {
-            if (Objects.equals(shop.getId(), id)) {
-                return shop;
-            }
-        }
-        return null;
-    }
-
-    private Fertilizer findFertilizer(String id) {
-        for (Fertilizer fertilizer : store.fertilizers()) {
-            if (Objects.equals(fertilizer.getId(), id)) {
-                return fertilizer;
-            }
-        }
-        return null;
     }
 }

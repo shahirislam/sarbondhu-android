@@ -22,6 +22,6 @@ public class DealerDashboardViewModel extends AdminListViewModel<DealerDashboard
 
     @Override
     protected DealerDashboard fetch() throws IOException {
-        return sales.getDealerDashboard(Session.get().getUserId());
+        return sales.getDealerDashboard();
     }
 }

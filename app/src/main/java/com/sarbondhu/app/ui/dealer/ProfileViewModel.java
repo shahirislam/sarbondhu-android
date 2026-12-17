@@ -23,7 +23,7 @@ public class ProfileViewModel extends AdminListViewModel<Shop> {
 
     public enum Field { CURRENT, NEW, CONFIRM }
 
-    static final int MIN_PASSWORD_LENGTH = 6;
+    static final int MIN_PASSWORD_LENGTH = 8;
 
     private final DealerRepository dealers;
     private final MutableLiveData<Map<Field, Integer>> fieldErrors = new MutableLiveData<>();
@@ -74,7 +74,7 @@ public class ProfileViewModel extends AdminListViewModel<Shop> {
         saving = true;
         executor.execute(() -> {
             try {
-                dealers.changePassword(dealerId, current, newPassword);
+                dealers.changePassword(current, newPassword);
                 message.postValue(new Event<>(R.string.password_reset_done));
                 changed.postValue(new Event<>(true));
             } catch (DataException e) {
@@ -85,8 +85,6 @@ public class ProfileViewModel extends AdminListViewModel<Shop> {
                 } else {
                     message.postValue(new Event<>(Errors.messageFor(e.getReason())));
                 }
-            } catch (IOException e) {
-                message.postValue(new Event<>(R.string.error_load_data));
             }
             savingDone.postValue(true);
         });
@@ -94,6 +92,6 @@ public class ProfileViewModel extends AdminListViewModel<Shop> {
 
     @Override
     protected Shop fetch() throws IOException {
-        return dealers.getDealer(Session.get().getUserId());
+        return dealers.getOwnProfile();
     }
 }

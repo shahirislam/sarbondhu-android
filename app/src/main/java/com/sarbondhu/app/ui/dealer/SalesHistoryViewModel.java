@@ -55,6 +55,6 @@ public class SalesHistoryViewModel extends AdminListViewModel<List<Sale>> {
 
     @Override
     protected List<Sale> fetch() throws IOException {
-        return sales.getSales(Session.get().getUserId());
+        return sales.getSales();
     }
 }

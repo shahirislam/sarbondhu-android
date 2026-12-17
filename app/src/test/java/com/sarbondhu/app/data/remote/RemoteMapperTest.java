@@ -80,4 +80,35 @@ public class RemoteMapperTest {
         assertEquals("01700000000", shop.getPhone());
         assertEquals(false, shop.isActive());
     }
+
+    @Test
+    public void invoiceMapsToSaleWithItemsAndTimestamp() {
+        com.sarbondhu.app.data.model.Sale sale = RemoteMapper.invoice(obj(Fixtures.INVOICE));
+
+        assertEquals("SB-0001", sale.getInvoiceNo());
+        assertEquals("করিম", sale.getCustomerName());
+        assertEquals("", sale.getCustomerPhone());
+        assertEquals(1797568200000L, sale.getTimestamp());
+        assertEquals(2, sale.getItems().size());
+        assertEquals("Mock Urea", sale.getItems().get(0).getFertilizerName());
+        assertEquals("কেজি", sale.getItems().get(0).getUnit());
+        assertEquals(300.0, sale.getItems().get(0).getLineTotal(), 0.0);
+        assertEquals(525.0, sale.getTotal(), 0.0);
+    }
+
+    @Test
+    public void stockRowMapsQuantityPriceAndFlag() {
+        com.sarbondhu.app.data.model.DealerStockRow row = RemoteMapper.stockRow(obj(Fixtures.STOCK_ROW));
+
+        assertEquals("f1", row.getFertilizer().getId());
+        assertEquals(90.0, row.getQuantity(), 0.0);
+        assertEquals(30.0, row.getSellingPrice(), 0.0);
+        assertTrue(row.hasStock());
+    }
+
+    @Test
+    public void badTimestampBecomesZero() {
+        assertEquals(0L, RemoteMapper.timestamp("not a date"));
+        assertEquals(0L, RemoteMapper.timestamp(""));
+    }
 }

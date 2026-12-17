@@ -24,7 +24,7 @@ public class DealerFormViewModel extends AndroidViewModel {
 
     public enum Field { SHOP_NAME, OWNER_NAME, PHONE, DISTRICT, UPAZILA, USERNAME, PASSWORD }
 
-    static final int MIN_PASSWORD_LENGTH = 6;
+    static final int MIN_PASSWORD_LENGTH = 8;
 
     private final DealerRepository repository;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
