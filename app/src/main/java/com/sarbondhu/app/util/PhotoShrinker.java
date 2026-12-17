@@ -3,6 +3,8 @@ package com.sarbondhu.app.util;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Matrix;
 import android.net.Uri;
 
@@ -72,6 +74,17 @@ public final class PhotoShrinker {
             matrix.postRotate(rotation);
         }
         Bitmap result = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
+        if (result.hasAlpha()) {
+            // JPEG has no see-through parts; without this they turn black (e.g. a cut-out bag picture).
+            Bitmap flat = Bitmap.createBitmap(result.getWidth(), result.getHeight(), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(flat);
+            canvas.drawColor(Color.WHITE);
+            canvas.drawBitmap(result, 0, 0, null);
+            if (result != decoded) {
+                result.recycle();
+            }
+            result = flat;
+        }
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         result.compress(Bitmap.CompressFormat.JPEG, QUALITY, out);
