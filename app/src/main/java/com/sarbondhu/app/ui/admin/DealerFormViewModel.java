@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.sarbondhu.app.ui.common.PhotoController;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.data.repository.DataException;
@@ -43,12 +44,32 @@ public class DealerFormViewModel extends AndroidViewModel {
     /** Message to show while staying on the screen. */
     private final MutableLiveData<Event<Integer>> message = new MutableLiveData<>();
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
+    private final PhotoController photo;
     private String dealerId;
     private boolean started;
 
     public DealerFormViewModel(@NonNull Application application) {
         super(application);
         repository = DealerRepository.getInstance(application);
+        photo = new PhotoController(application, executor);
+    }
+
+    public PhotoController getPhoto() {
+        return photo;
+    }
+
+    private PhotoController.Uploader uploaderFor(String id) {
+        return new PhotoController.Uploader() {
+            @Override
+            public String upload(byte[] jpeg) throws DataException {
+                return repository.uploadPhoto(id, jpeg);
+            }
+
+            @Override
+            public void remove() throws DataException {
+                repository.removePhoto(id);
+            }
+        };
     }
 
     public LiveData<Shop> getExisting() {
@@ -82,12 +103,14 @@ public class DealerFormViewModel extends AndroidViewModel {
         if (id == null) {
             return;
         }
+        photo.setUploader(uploaderFor(id));
         executor.execute(() -> {
             try {
                 Shop shop = repository.getDealer(id);
                 if (shop == null) {
                     message.postValue(new Event<>(R.string.error_not_found_item));
                 } else {
+                    photo.setUrl(shop.getPhotoUrl());
                     existing.postValue(shop);
                 }
             } catch (IOException e) {
@@ -131,18 +154,20 @@ public class DealerFormViewModel extends AndroidViewModel {
         saving.setValue(true);
         executor.execute(() -> {
             try {
+                boolean photoSaved = true;
                 if (dealerId == null) {
                     Shop created = repository.addDealer(shop, password);
                     if (!active) {
                         repository.setActive(created.getId(), false);
                     }
+                    photoSaved = photo.uploadPending(uploaderFor(created.getId()));
                 } else {
                     repository.updateDealer(shop);
                     if (before == null || before.isActive() != active) {
                         repository.setActive(dealerId, active);
                     }
                 }
-                done.postValue(new Event<>(R.string.saved));
+                done.postValue(new Event<>(photoSaved ? R.string.saved : R.string.saved_without_photo));
             } catch (DataException e) {
                 Map<Field, Integer> taken = new EnumMap<>(Field.class);
                 if (e.getReason() == DataException.Reason.PHONE_TAKEN) {

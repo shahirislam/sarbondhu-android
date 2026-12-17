@@ -82,8 +82,16 @@ public class FertilizerRepository {
         }
     }
 
-    public void addFertilizer(Fertilizer draft) throws DataException {
-        send("POST", "admin/fertilizers", body(draft));
+    /** Creates the fertilizer and returns its new id. */
+    public String addFertilizer(Fertilizer draft) throws DataException {
+        try {
+            JsonElement data = api.post("admin/fertilizers", body(draft));
+            return RemoteMapper.str(RemoteMapper.obj(data.getAsJsonObject(), "fertilizer"), "_id");
+        } catch (ApiException e) {
+            throw DataException.from(e);
+        } catch (IOException e) {
+            throw new DataException(DataException.Reason.NETWORK, e);
+        }
     }
 
     public void updateFertilizer(Fertilizer edited) throws DataException {

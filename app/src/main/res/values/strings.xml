@@ -219,4 +219,15 @@
     <string name="error_too_short_5">কমপক্ষে ৫ অক্ষর লিখুন</string>
     <string name="invoice_none">পুরনো বিক্রয়</string>
     <string name="error_invalid_image">ছবিটি নেওয়া যায়নি। JPG বা PNG ছবি দিন (৫ MB এর কম)।</string>
+    <string name="photo_title">ছবি</string>
+    <string name="photo_camera">ক্যামেরা দিয়ে তুলুন</string>
+    <string name="photo_gallery">গ্যালারি থেকে নিন</string>
+    <string name="photo_remove">ছবি সরান</string>
+    <string name="photo_add_hint">ছবি যোগ করতে চাপুন</string>
+    <string name="photo_change_hint">ছবি বদলাতে চাপুন</string>
+    <string name="photo_saved">ছবি সংরক্ষণ হয়েছে</string>
+    <string name="photo_removed">ছবি সরানো হয়েছে</string>
+    <string name="error_photo_read">ছবিটি খোলা যায়নি। অন্য একটি ছবি দিন।</string>
+    <string name="no_camera">এই ফোনে ক্যামেরা অ্যাপ পাওয়া যায়নি</string>
+    <string name="saved_without_photo">সংরক্ষণ হয়েছে, কিন্তু ছবি আপলোড হয়নি। আবার খুলে ছবি দিন।</string>
 </resources>

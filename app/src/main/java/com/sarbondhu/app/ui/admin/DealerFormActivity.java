@@ -17,6 +17,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
+import com.sarbondhu.app.ui.common.PhotoPicker;
+import com.sarbondhu.app.ui.common.PhotoBox;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.session.Session;
@@ -46,6 +48,7 @@ public class DealerFormActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        PhotoPicker picker = new PhotoPicker(this, uri -> viewModel.getPhoto().picked(uri));
         if (!Session.get().isAdmin()) {
             finish();
             return;
@@ -76,6 +79,8 @@ public class DealerFormActivity extends AppCompatActivity {
         }
 
         viewModel = new ViewModelProvider(this).get(DealerFormViewModel.class);
+        PhotoBox.bind(findViewById(R.id.photo_section), this, viewModel.getPhoto(), picker,
+                R.drawable.ic_person, true);
         boolean restoring = savedInstanceState != null;
         viewModel.getExisting().observe(this, shop -> {
             if (!restoring) {
@@ -83,7 +88,8 @@ public class DealerFormActivity extends AppCompatActivity {
             }
         });
         viewModel.getFieldErrors().observe(this, this::showErrors);
-        viewModel.getSaving().observe(this, busy -> findViewById(R.id.save_button).setEnabled(!busy));
+        viewModel.getSaving().observe(this, busy -> updateSaveButton());
+        viewModel.getPhoto().getBusy().observe(this, busy -> updateSaveButton());
         viewModel.getDone().observe(this, event -> {
             Integer text = event.take();
             if (text != null) {
@@ -160,5 +166,12 @@ public class DealerFormActivity extends AppCompatActivity {
                     }
                 }));
         dialog.show();
+    }
+
+    /** Saving waits while a photo is still being prepared or uploaded. */
+    private void updateSaveButton() {
+        boolean saving = Boolean.TRUE.equals(viewModel.getSaving().getValue());
+        boolean photoBusy = Boolean.TRUE.equals(viewModel.getPhoto().getBusy().getValue());
+        findViewById(R.id.save_button).setEnabled(!saving && !photoBusy);
     }
 }

@@ -52,7 +52,7 @@ public class FertilizerAdminTest {
     public void addSendsUnitCodeAndType() throws Exception {
         mock.ok("{\"fertilizer\":" + Fixtures.CLUSTER_UREA + "}");
 
-        repository.addFertilizer(draft(null));
+        assertEquals("f1", repository.addFertilizer(draft(null)));
 
         RecordedRequest request = mock.take();
         assertEquals("POST", request.getMethod());

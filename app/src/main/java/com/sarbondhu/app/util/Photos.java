@@ -49,4 +49,11 @@ public final class Photos {
             }
         }).into(photo);
     }
+
+    /** Shows a photo picked on this phone that is not uploaded yet. */
+    public static void loadBytes(ImageView photo, byte[] jpeg, boolean circle) {
+        photo.setVisibility(View.VISIBLE);
+        RequestBuilder<Drawable> request = Glide.with(photo).load(jpeg);
+        (circle ? request.circleCrop() : request.centerCrop()).into(photo);
+    }
 }

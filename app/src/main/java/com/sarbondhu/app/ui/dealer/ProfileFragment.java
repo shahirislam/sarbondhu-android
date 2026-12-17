@@ -15,6 +15,8 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.textfield.TextInputLayout;
+import com.sarbondhu.app.ui.common.PhotoPicker;
+import com.sarbondhu.app.ui.common.PhotoBox;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.ui.admin.AdminLists;
@@ -26,6 +28,7 @@ import java.util.Map;
 public class ProfileFragment extends Fragment {
 
     private ProfileViewModel viewModel;
+    private final PhotoPicker picker = new PhotoPicker(this, uri -> viewModel.getPhoto().picked(uri));
 
     @Nullable
     @Override
@@ -41,6 +44,8 @@ public class ProfileFragment extends Fragment {
         EditText confirm = view.findViewById(R.id.confirm_password);
 
         viewModel = new ViewModelProvider(this).get(ProfileViewModel.class);
+        PhotoBox.bind(view.findViewById(R.id.photo_section), getViewLifecycleOwner(), viewModel.getPhoto(),
+                picker, R.drawable.ic_person, true);
         viewModel.getState().observe(getViewLifecycleOwner(), state -> {
             AdminLists.renderStatus(view, state);
             if (state.getStatus() == UiState.Status.SUCCESS && state.getData() != null) {

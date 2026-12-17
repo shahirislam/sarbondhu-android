@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.sarbondhu.app.ui.common.PhotoController;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.data.repository.DataException;
@@ -26,6 +27,7 @@ public class ProfileViewModel extends AdminListViewModel<Shop> {
     static final int MIN_PASSWORD_LENGTH = 8;
 
     private final DealerRepository dealers;
+    private final PhotoController photo;
     private final MutableLiveData<Map<Field, Integer>> fieldErrors = new MutableLiveData<>();
     /** Bangla message; changed == true means the form should be cleared. */
     private final MutableLiveData<Event<Integer>> message = new MutableLiveData<>();
@@ -38,6 +40,18 @@ public class ProfileViewModel extends AdminListViewModel<Shop> {
     public ProfileViewModel(@NonNull Application application) {
         super(application);
         dealers = DealerRepository.getInstance(application);
+        photo = new PhotoController(application, executor);
+        photo.setUploader(new PhotoController.Uploader() {
+            @Override
+            public String upload(byte[] jpeg) throws DataException {
+                return dealers.uploadOwnPhoto(jpeg);
+            }
+
+            @Override
+            public void remove() throws DataException {
+                dealers.removeOwnPhoto();
+            }
+        });
         savingDone.observeForever(done -> saving = false);
     }
 
@@ -90,8 +104,14 @@ public class ProfileViewModel extends AdminListViewModel<Shop> {
         });
     }
 
+    public PhotoController getPhoto() {
+        return photo;
+    }
+
     @Override
     protected Shop fetch() throws IOException {
-        return dealers.getOwnProfile();
+        Shop shop = dealers.getOwnProfile();
+        photo.setUrl(shop.getPhotoUrl());
+        return shop;
     }
 }

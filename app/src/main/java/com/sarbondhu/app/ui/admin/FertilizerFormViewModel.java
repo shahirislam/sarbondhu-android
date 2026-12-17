@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.sarbondhu.app.ui.common.PhotoController;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.data.model.Fertilizer;
 import com.sarbondhu.app.data.repository.DataException;
@@ -35,12 +36,32 @@ public class FertilizerFormViewModel extends AndroidViewModel {
     private final MutableLiveData<Event<Integer>> done = new MutableLiveData<>();
     private final MutableLiveData<Event<Integer>> failure = new MutableLiveData<>();
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
+    private final PhotoController photo;
     private String fertilizerId;
     private boolean started;
 
     public FertilizerFormViewModel(@NonNull Application application) {
         super(application);
         repository = FertilizerRepository.getInstance(application);
+        photo = new PhotoController(application, executor);
+    }
+
+    public PhotoController getPhoto() {
+        return photo;
+    }
+
+    private PhotoController.Uploader uploaderFor(String id) {
+        return new PhotoController.Uploader() {
+            @Override
+            public String upload(byte[] jpeg) throws DataException {
+                return repository.uploadImage(id, jpeg);
+            }
+
+            @Override
+            public void remove() throws DataException {
+                repository.removeImage(id);
+            }
+        };
     }
 
     public LiveData<Fertilizer> getExisting() {
@@ -74,12 +95,14 @@ public class FertilizerFormViewModel extends AndroidViewModel {
         if (id == null) {
             return;
         }
+        photo.setUploader(uploaderFor(id));
         executor.execute(() -> {
             try {
                 Fertilizer fertilizer = repository.getFertilizer(id);
                 if (fertilizer == null) {
                     failure.postValue(new Event<>(R.string.error_not_found_item));
                 } else {
+                    photo.setUrl(fertilizer.getImageUrl());
                     existing.postValue(fertilizer);
                 }
             } catch (IOException e) {
@@ -118,12 +141,14 @@ public class FertilizerFormViewModel extends AndroidViewModel {
         saving.setValue(true);
         executor.execute(() -> {
             try {
+                boolean photoSaved = true;
                 if (fertilizerId == null) {
-                    repository.addFertilizer(fertilizer);
+                    String newId = repository.addFertilizer(fertilizer);
+                    photoSaved = photo.uploadPending(uploaderFor(newId));
                 } else {
                     repository.updateFertilizer(fertilizer);
                 }
-                done.postValue(new Event<>(R.string.saved));
+                done.postValue(new Event<>(photoSaved ? R.string.saved : R.string.saved_without_photo));
             } catch (DataException e) {
                 failure.postValue(new Event<>(Errors.messageFor(e.getReason())));
                 saving.postValue(false);

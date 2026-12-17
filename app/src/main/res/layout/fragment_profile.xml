@@ -16,6 +16,10 @@
             android:orientation="vertical"
             android:paddingBottom="24dp">
 
+            <include
+                android:id="@+id/photo_section"
+                layout="@layout/view_photo_box" />
+
             <TextView
                 style="@style/SectionHeading"
                 android:paddingHorizontal="16dp"

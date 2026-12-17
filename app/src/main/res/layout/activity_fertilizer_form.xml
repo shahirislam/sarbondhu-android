@@ -27,6 +27,11 @@
             android:paddingHorizontal="16dp"
             android:paddingBottom="16dp">
 
+            <include
+                android:id="@+id/photo_section"
+                layout="@layout/view_photo_box" />
+
+
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/name_layout"
                 style="?attr/textInputOutlinedStyle"
