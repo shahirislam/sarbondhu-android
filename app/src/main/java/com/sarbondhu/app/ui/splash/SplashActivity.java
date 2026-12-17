@@ -13,7 +13,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.sarbondhu.app.R;
 import com.sarbondhu.app.ui.fertilizerlist.FertilizerListActivity;
 
-/** Branded splash, matching the Flutter app: fade in for 2 s, open home after 4 s. */
 public class SplashActivity extends AppCompatActivity {
 
     private static final long ANIMATION_MS = 2000;
@@ -34,7 +33,6 @@ public class SplashActivity extends AppCompatActivity {
         fadeIn(findViewById(R.id.splash_title));
 
         View tagline = findViewById(R.id.splash_tagline);
-        // Slide down from half its height above, like Flutter's Offset(0, -0.5).
         tagline.post(() -> {
             tagline.setTranslationY(-tagline.getHeight() / 2f);
             tagline.animate().translationY(0).setDuration(ANIMATION_MS)
