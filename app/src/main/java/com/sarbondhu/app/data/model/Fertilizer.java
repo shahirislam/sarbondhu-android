@@ -14,6 +14,7 @@ public class Fertilizer {
     private List<String> recommendedCrops;
     private double unitPrice;
     private String unit;
+    private String type;
 
     public Fertilizer() {
     }
@@ -31,12 +32,24 @@ public class Fertilizer {
         this.unit = unit;
     }
 
+    public Fertilizer(String id, String name, String type, String category, String npkRatio,
+                      String description, String usage, List<String> recommendedCrops,
+                      double unitPrice, String unit) {
+        this(id, name, category, npkRatio, description, usage, recommendedCrops, unitPrice, unit);
+        this.type = type;
+    }
+
     public String getId() {
         return id;
     }
 
     public String getName() {
         return orEmpty(name);
+    }
+
+    /** Backend type code: Urea, TSP, MOP, DAP, NPK, Gypsum, Zinc or Other. Empty when unknown. */
+    public String getType() {
+        return orEmpty(type);
     }
 
     public String getCategory() {
@@ -68,7 +81,7 @@ public class Fertilizer {
     }
 
     public Fertilizer withId(String newId) {
-        return new Fertilizer(newId, name, category, npkRatio, description, usage,
+        return new Fertilizer(newId, name, type, category, npkRatio, description, usage,
                 recommendedCrops, unitPrice, unit);
     }
 

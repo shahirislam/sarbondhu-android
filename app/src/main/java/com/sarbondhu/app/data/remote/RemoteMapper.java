@@ -1,0 +1,133 @@
+package com.sarbondhu.app.data.remote;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.sarbondhu.app.data.model.Fertilizer;
+import com.sarbondhu.app.data.model.Shop;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Turns API JSON into the app's models. Missing fields become empty values, never crashes. */
+public final class RemoteMapper {
+
+    private RemoteMapper() {
+    }
+
+    public static Fertilizer fertilizer(JsonObject json) {
+        String npk = str(json, "npkRatio");
+        if (npk.isEmpty()) {
+            npk = npkFromComposition(obj(json, "nutrientComposition"));
+        }
+        return new Fertilizer(str(json, "_id"), str(json, "name"), str(json, "type"),
+                str(json, "category"), npk, str(json, "description"), str(json, "usage"),
+                strings(json, "recommendedCrops"), num(json, "pricePerUnit"),
+                unitLabel(str(json, "unit")));
+    }
+
+    /** A dealer document (with optional populated {@code user}) as a shop. */
+    public static Shop shop(JsonObject dealer) {
+        JsonObject user = obj(dealer, "user");
+        String phone = str(dealer, "contactPhone");
+        if (phone.isEmpty()) {
+            phone = str(user, "phone");
+        }
+        boolean active = user == null || !user.has("isActive") || user.get("isActive").isJsonNull()
+                || user.get("isActive").getAsBoolean();
+        return new Shop(str(dealer, "_id"), str(dealer, "shopName"), str(user, "name"), phone,
+                str(dealer, "district"), str(dealer, "upazila"), str(dealer, "shopAddress"),
+                null, null, active);
+    }
+
+    public static String unitLabel(String code) {
+        switch (code) {
+            case "kg":
+                return "কেজি";
+            case "bag":
+                return "বস্তা";
+            case "ton":
+                return "টন";
+            default:
+                return code;
+        }
+    }
+
+    public static String unitCode(String label) {
+        switch (label == null ? "" : label.trim()) {
+            case "বস্তা":
+            case "bag":
+                return "bag";
+            case "টন":
+            case "ton":
+                return "ton";
+            default:
+                return "kg";
+        }
+    }
+
+    private static String npkFromComposition(JsonObject composition) {
+        if (composition == null) {
+            return "";
+        }
+        double n = num(composition, "nitrogen");
+        double p = num(composition, "phosphorus");
+        double k = num(composition, "potassium");
+        if (n == 0 && p == 0 && k == 0) {
+            return "";
+        }
+        return plain(n) + "-" + plain(p) + "-" + plain(k);
+    }
+
+    private static String plain(double value) {
+        return value == Math.rint(value)
+                ? String.valueOf((long) value)
+                : String.format(Locale.ROOT, "%s", value);
+    }
+
+    // ---- small JSON helpers, shared with repositories ----
+
+    public static String str(JsonObject json, String key) {
+        if (json == null || !json.has(key) || json.get(key).isJsonNull()) {
+            return "";
+        }
+        JsonElement value = json.get(key);
+        return value.isJsonPrimitive() ? value.getAsString() : "";
+    }
+
+    public static double num(JsonObject json, String key) {
+        if (json == null || !json.has(key) || json.get(key).isJsonNull()) {
+            return 0;
+        }
+        try {
+            return json.get(key).getAsDouble();
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    public static JsonObject obj(JsonObject json, String key) {
+        if (json == null || !json.has(key) || !json.get(key).isJsonObject()) {
+            return null;
+        }
+        return json.getAsJsonObject(key);
+    }
+
+    public static JsonArray arr(JsonObject json, String key) {
+        if (json == null || !json.has(key) || !json.get(key).isJsonArray()) {
+            return new JsonArray();
+        }
+        return json.getAsJsonArray(key);
+    }
+
+    private static List<String> strings(JsonObject json, String key) {
+        List<String> values = new ArrayList<>();
+        for (JsonElement element : arr(json, key)) {
+            if (element.isJsonPrimitive()) {
+                values.add(element.getAsString());
+            }
+        }
+        return values;
+    }
+}

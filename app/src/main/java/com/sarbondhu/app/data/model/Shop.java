@@ -64,6 +64,20 @@ public class Shop {
         return orEmpty(address);
     }
 
+    /** Address, upazila and district joined with commas, skipping empty parts. */
+    public String getLocationLine() {
+        StringBuilder line = new StringBuilder();
+        for (String part : new String[] {getAddress(), getUpazila(), getDistrict()}) {
+            if (!part.trim().isEmpty()) {
+                if (line.length() > 0) {
+                    line.append(", ");
+                }
+                line.append(part.trim());
+            }
+        }
+        return line.toString();
+    }
+
     public String getUsername() {
         return orEmpty(username);
     }

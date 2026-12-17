@@ -99,11 +99,15 @@ public class FertilizerDetailActivity extends AppCompatActivity {
         setTitle(fertilizer.getName());
         name.setText(fertilizer.getName());
         category.setText(getString(R.string.category, fertilizer.getCategory()));
+        category.setVisibility(fertilizer.getCategory().isEmpty() ? View.GONE : View.VISIBLE);
         npkRatio.setText(getString(R.string.npk_ratio, BanglaNumber.toBangla(fertilizer.getNpkRatio())));
+        npkRatio.setVisibility(fertilizer.getNpkRatio().isEmpty() ? View.GONE : View.VISIBLE);
         price.setText(getString(R.string.fixed_price,
                 BanglaNumber.format(fertilizer.getUnitPrice()), fertilizer.getUnit()));
         description.setText(fertilizer.getDescription());
+        showIfText(R.id.details_heading, description, fertilizer.getDescription());
         usage.setText(fertilizer.getUsage());
+        showIfText(R.id.usage_heading, usage, fertilizer.getUsage());
 
         cropsGroup.removeAllViews();
         for (String crop : fertilizer.getRecommendedCrops()) {
@@ -122,5 +126,12 @@ public class FertilizerDetailActivity extends AppCompatActivity {
         ShopStockAdapter adapter = new ShopStockAdapter(fertilizer.getUnit());
         shopList.setAdapter(adapter);
         adapter.submitList(detail.getShopStocks());
+    }
+
+    /** Hides a section and its heading when the server sent no text for it. */
+    private void showIfText(int headingId, View body, String text) {
+        int visibility = text.trim().isEmpty() ? View.GONE : View.VISIBLE;
+        findViewById(headingId).setVisibility(visibility);
+        body.setVisibility(visibility);
     }
 }

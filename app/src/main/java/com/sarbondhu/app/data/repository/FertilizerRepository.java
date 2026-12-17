@@ -11,6 +11,12 @@ import com.sarbondhu.app.data.model.HomeData;
 import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.data.model.ShopStock;
 import com.sarbondhu.app.data.model.Stock;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.sarbondhu.app.data.model.Weather;
+import com.sarbondhu.app.data.remote.ApiClient;
+import com.sarbondhu.app.data.remote.ApiException;
+import com.sarbondhu.app.data.remote.RemoteMapper;
 import com.sarbondhu.app.data.source.DataLoader;
 import com.sarbondhu.app.data.store.MockDataStore;
 
@@ -22,15 +28,26 @@ import java.util.Map;
 
 /**
  * Single access point for fertilizer data. Methods are blocking — call them off the main thread.
+ * Farmer screens read from the API; admin editing still uses the mock store until it is moved over.
  */
 public class FertilizerRepository {
 
     private static volatile FertilizerRepository instance;
 
     private final MockDataStore store;
+    private final ApiClient api;
 
     public FertilizerRepository(MockDataStore store) {
+        this(store, null);
+    }
+
+    public FertilizerRepository(ApiClient api) {
+        this(null, api);
+    }
+
+    public FertilizerRepository(MockDataStore store, ApiClient api) {
         this.store = store;
+        this.api = api;
     }
 
     public FertilizerRepository(DataLoader loader) {
@@ -41,35 +58,26 @@ public class FertilizerRepository {
         if (instance == null) {
             synchronized (FertilizerRepository.class) {
                 if (instance == null) {
-                    instance = new FertilizerRepository(MockDataStore.getInstance(context));
+                    instance = new FertilizerRepository(MockDataStore.getInstance(context), ApiClient.get());
                 }
             }
         }
         return instance;
     }
 
+    /** Active fertilizers with how many shops have each in stock. */
     public List<FertilizerItem> getFertilizerItems() throws IOException {
-        synchronized (store) {
-            store.ensureLoaded();
-            List<FertilizerItem> items = new ArrayList<>();
-            for (Fertilizer fertilizer : store.fertilizers()) {
-                int inStock = 0;
-                for (ShopStock shopStock : shopStocksFor(fertilizer.getId())) {
-                    if (shopStock.isInStock()) {
-                        inStock++;
-                    }
-                }
-                items.add(new FertilizerItem(fertilizer, inStock));
-            }
-            return items;
+        JsonObject data = api.get("farmer/fertilizers?limit=100").getAsJsonObject();
+        List<FertilizerItem> items = new ArrayList<>();
+        for (JsonElement element : RemoteMapper.arr(data, "fertilizers")) {
+            JsonObject json = element.getAsJsonObject();
+            items.add(new FertilizerItem(RemoteMapper.fertilizer(json), (int) RemoteMapper.num(json, "dealerCount")));
         }
+        return items;
     }
 
     public HomeData getHomeData() throws IOException {
-        synchronized (store) {
-            List<FertilizerItem> items = getFertilizerItems();
-            return new HomeData(items, store.weather());
-        }
+        return new HomeData(getFertilizerItems(), Weather.defaultWeather());
     }
 
     public List<Fertilizer> getAllFertilizers() throws IOException {
@@ -135,35 +143,27 @@ public class FertilizerRepository {
         return -1;
     }
 
-    /** Returns null when no fertilizer has the given id. */
+    /** Returns null when no active fertilizer has the given id. */
     public FertilizerDetail getFertilizerDetail(String fertilizerId) throws IOException {
-        synchronized (store) {
-            store.ensureLoaded();
-            for (Fertilizer fertilizer : store.fertilizers()) {
-                if (Objects.equals(fertilizer.getId(), fertilizerId)) {
-                    return new FertilizerDetail(fertilizer, shopStocksFor(fertilizerId));
-                }
+        JsonObject fertilizerJson;
+        try {
+            fertilizerJson = api.get("farmer/fertilizers/" + fertilizerId).getAsJsonObject()
+                    .getAsJsonObject("fertilizer");
+        } catch (ApiException e) {
+            if (e.getStatus() == 404 || e.getStatus() == 400) {
+                return null;
             }
-            return null;
+            throw e;
         }
-    }
-
-    /** Active shops' stock of one fertilizer, most stock first. Caller holds the store lock. */
-    private List<ShopStock> shopStocksFor(String fertilizerId) {
-        Map<String, Shop> shopsById = new HashMap<>();
-        for (Shop shop : store.shops()) {
-            if (shop.isActive()) {
-                shopsById.put(shop.getId(), shop);
-            }
+        JsonObject dealersJson = api.get("farmer/fertilizers/" + fertilizerId + "/dealers?limit=100")
+                .getAsJsonObject();
+        List<ShopStock> shops = new ArrayList<>();
+        for (JsonElement element : RemoteMapper.arr(dealersJson, "dealers")) {
+            JsonObject row = element.getAsJsonObject();
+            shops.add(new ShopStock(RemoteMapper.shop(row.getAsJsonObject("dealer")),
+                    RemoteMapper.num(row, "availableQuantity"), RemoteMapper.num(row, "sellingPrice")));
         }
-        List<ShopStock> result = new ArrayList<>();
-        for (Stock stock : store.stocks()) {
-            Shop shop = shopsById.get(stock.getShopId());
-            if (Objects.equals(stock.getFertilizerId(), fertilizerId) && shop != null) {
-                result.add(new ShopStock(shop, stock.getQuantity(), stock.getSellingPrice()));
-            }
-        }
-        result.sort((a, b) -> Double.compare(b.getQuantity(), a.getQuantity()));
-        return result;
+        shops.sort((a, b) -> Double.compare(b.getQuantity(), a.getQuantity()));
+        return new FertilizerDetail(RemoteMapper.fertilizer(fertilizerJson), shops);
     }
 }

@@ -14,6 +14,11 @@ public class Weather {
         this.rainProbability = rainProbability;
     }
 
+    /** Shown until a live weather source is added. */
+    public static Weather defaultWeather() {
+        return new Weather("ঢাকা", 20);
+    }
+
     public String getLocation() {
         return location == null ? "" : location;
     }

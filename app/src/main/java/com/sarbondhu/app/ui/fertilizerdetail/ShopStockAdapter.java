@@ -86,7 +86,7 @@ public class ShopStockAdapter extends ListAdapter<ShopStock, ShopStockAdapter.Vi
 
             shopName.setText(shop.getShopName());
             owner.setText(shop.getOwnerName());
-            address.setText(context.getString(R.string.location, shop.getAddress(), shop.getDistrict()));
+            address.setText(shop.getLocationLine());
             sellingPrice.setText(context.getString(R.string.shop_price,
                     BanglaNumber.format(shopStock.getSellingPrice()), unit));
 

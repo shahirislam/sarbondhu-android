@@ -83,6 +83,7 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <TextView
+                    android:id="@+id/details_heading"
                     style="@style/SectionHeading"
                     android:text="@string/section_details" />
 
@@ -94,6 +95,7 @@
                     android:textSize="14sp" />
 
                 <TextView
+                    android:id="@+id/usage_heading"
                     style="@style/SectionHeading"
                     android:text="@string/section_usage" />
 
