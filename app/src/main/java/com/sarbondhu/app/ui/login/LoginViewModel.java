@@ -51,7 +51,7 @@ public class LoginViewModel extends AndroidViewModel {
                 LoginOutcome outcome = auth.login(role, username, password);
                 switch (outcome.getResult()) {
                     case SUCCESS:
-                        Session.get().login(role, outcome.getUserId(), outcome.getDisplayName());
+                        Session.get().login(role, outcome.getUserId(), outcome.getDisplayName(), outcome.getToken());
                         state.postValue(UiState.success(role));
                         loggedIn.postValue(new Event<>(role));
                         break;
@@ -62,7 +62,7 @@ public class LoginViewModel extends AndroidViewModel {
                         state.postValue(UiState.error(R.string.error_wrong_credentials));
                 }
             } catch (IOException e) {
-                state.postValue(UiState.error(R.string.error_load_data));
+                state.postValue(UiState.error(R.string.error_network));
             }
         });
     }

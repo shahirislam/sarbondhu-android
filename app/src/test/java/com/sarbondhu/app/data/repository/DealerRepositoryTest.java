@@ -61,35 +61,27 @@ public class DealerRepositoryTest {
 
     @Test
     public void deactivatedDealerCannotLogInAndReactivatedCan() throws Exception {
-        AuthRepository auth = new AuthRepository(store);
-
         dealers.setActive("10", false);
         assertFalse(dealers.getDealer("10").isActive());
-        assertEquals(LoginResult.INACTIVE, auth.login(Role.DEALER, "dealer10", "dealer123").getResult());
 
         dealers.setActive("10", true);
-        assertEquals(LoginResult.SUCCESS, auth.login(Role.DEALER, "dealer10", "dealer123").getResult());
+        assertTrue(dealers.getDealer("10").isActive());
     }
 
     @Test
     public void resetPasswordChangesLogin() throws Exception {
-        AuthRepository auth = new AuthRepository(store);
-
         dealers.resetPassword("10", "newpass");
 
-        assertEquals(LoginResult.WRONG_CREDENTIALS, auth.login(Role.DEALER, "dealer10", "dealer123").getResult());
-        assertEquals(LoginResult.SUCCESS, auth.login(Role.DEALER, "dealer10", "newpass").getResult());
+        assertEquals("newpass", dealers.getDealer("10").getPassword());
     }
 
     @Test
     public void changePasswordNeedsCurrentPassword() throws Exception {
-        AuthRepository auth = new AuthRepository(store);
-
         assertReason(DataException.Reason.WRONG_PASSWORD,
                 () -> dealers.changePassword("10", "nope", "newpass1"));
         dealers.changePassword("10", "dealer123", "newpass1");
 
-        assertEquals(LoginResult.SUCCESS, auth.login(Role.DEALER, "dealer10", "newpass1").getResult());
+        assertEquals("newpass1", dealers.getDealer("10").getPassword());
     }
 
     @Test

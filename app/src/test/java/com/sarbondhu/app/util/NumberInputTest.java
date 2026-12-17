@@ -40,4 +40,11 @@ public class NumberInputTest {
         }
         assertNull(NumberInput.parse(huge.toString()));
     }
+
+    @Test
+    public void toAsciiDigitsConvertsBanglaAndTrimsSpaces() {
+        assertEquals("01810000001", NumberInput.toAsciiDigits(" ০১৮১০০০০০০১ "));
+        assertEquals("01810000001", NumberInput.toAsciiDigits("01810 000001"));
+        assertEquals("", NumberInput.toAsciiDigits(null));
+    }
 }
