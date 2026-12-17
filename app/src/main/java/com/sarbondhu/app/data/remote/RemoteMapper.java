@@ -3,6 +3,7 @@ package com.sarbondhu.app.data.remote;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.sarbondhu.app.data.model.ActivityEntry;
 import com.sarbondhu.app.data.model.DealerStockRow;
 import com.sarbondhu.app.data.model.Fertilizer;
 import com.sarbondhu.app.data.model.Sale;
@@ -45,7 +46,22 @@ public final class RemoteMapper {
                 || user.get("isActive").getAsBoolean();
         return new Shop(str(dealer, "_id"), str(dealer, "shopName"), str(user, "name"), phone,
                 str(dealer, "district"), str(dealer, "upazila"), str(dealer, "shopAddress"),
-                null, null, active);
+                str(dealer, "licenseNumber"), active);
+    }
+
+    /** A dealer as the admin edits it: the phone is the one the dealer logs in with. */
+    public static Shop dealerAccount(JsonObject dealer) {
+        Shop shop = shop(dealer);
+        String loginPhone = str(obj(dealer, "user"), "phone");
+        return loginPhone.isEmpty() ? shop : new Shop(shop.getId(), shop.getShopName(), shop.getOwnerName(),
+                loginPhone, shop.getDistrict(), shop.getUpazila(), shop.getAddress(),
+                shop.getLicenseNumber(), shop.isActive());
+    }
+
+    /** An activity log entry ({@code action, targetName, createdAt}). */
+    public static ActivityEntry activity(JsonObject json) {
+        return new ActivityEntry(str(json, "action"), str(json, "targetName"),
+                timestamp(str(json, "createdAt")));
     }
 
     /** An invoice ({@code invoiceNo, buyerName, soldAt, items[]}) as a sale; its id is the invoice number. */

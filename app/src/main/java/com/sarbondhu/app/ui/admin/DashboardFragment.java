@@ -95,7 +95,8 @@ public class DashboardFragment extends Fragment {
             at.setTimeInMillis(entry.getTimestamp());
             String time = BanglaCalendar.getBanglaTime(at.get(Calendar.HOUR_OF_DAY),
                     at.get(Calendar.MINUTE));
-            addRow(activityList, new AdminRow(null, entry.getMessage(), time, null, 0));
+            addRow(activityList, new AdminRow(null,
+                    ActivityText.format(requireContext(), entry.getAction(), entry.getTargetName()), time, null, 0));
         }
     }
 

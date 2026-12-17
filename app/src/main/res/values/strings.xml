@@ -39,7 +39,6 @@
     <string name="login_title">সার বন্ধু লগইন</string>
     <string name="role_dealer">ডিলার</string>
     <string name="role_admin">অ্যাডমিন</string>
-    <string name="username">ইউজারনেম</string>
     <string name="mobile_number">মোবাইল নম্বর</string>
     <string name="password">পাসওয়ার্ড</string>
     <string name="login_demo_hint">ডেমো ডিলার: 01810000001 / Dealer@123</string>
@@ -101,7 +100,6 @@
     <string name="reset_password">পাসওয়ার্ড রিসেট</string>
     <string name="new_password">নতুন পাসওয়ার্ড</string>
     <string name="password_reset_done">পাসওয়ার্ড পরিবর্তন হয়েছে</string>
-    <string name="error_username_taken">এই ইউজারনেমটি আগে থেকেই আছে</string>
     <string name="error_password_short">পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে</string>
     <string name="dealer_active">সক্রিয়</string>
     <string name="dealer_inactive">নিষ্ক্রিয়</string>
@@ -185,4 +183,34 @@
     <string name="error_password_mismatch">দুটি পাসওয়ার্ড মিলছে না</string>
     <string name="change_password">পাসওয়ার্ড পরিবর্তন করুন</string>
     <string name="profile_line">%1$s: %2$s</string>
+    <string name="field_license">লাইসেন্স নম্বর</string>
+    <string name="field_type">সারের ধরন</string>
+    <string name="error_invalid_phone">সঠিক ১১ অঙ্কের মোবাইল নম্বর দিন</string>
+    <string-array name="fertilizer_type_labels">
+        <item>ইউরিয়া</item>
+        <item>টিএসপি</item>
+        <item>এমওপি</item>
+        <item>ডিএপি</item>
+        <item>এনপিকে</item>
+        <item>জিপসাম</item>
+        <item>জিংক</item>
+        <item>অন্যান্য</item>
+    </string-array>
+    <string-array name="unit_labels">
+        <item>কেজি</item>
+        <item>বস্তা</item>
+        <item>টন</item>
+    </string-array>
+    <string name="activity_fertilizer_created">নতুন সার যোগ: %s</string>
+    <string name="activity_fertilizer_updated">সার হালনাগাদ: %s</string>
+    <string name="activity_fertilizer_deactivated">সার মুছে ফেলা: %s</string>
+    <string name="activity_dealer_created">নতুন ডিলার যোগ: %s</string>
+    <string name="activity_dealer_updated">ডিলার হালনাগাদ: %s</string>
+    <string name="activity_dealer_activated">ডিলার সক্রিয়: %s</string>
+    <string name="activity_dealer_deactivated">ডিলার নিষ্ক্রিয়: %s</string>
+    <string name="activity_dealer_password_reset">ডিলারের পাসওয়ার্ড রিসেট: %s</string>
+    <string name="activity_dealer_password_changed">ডিলার নিজের পাসওয়ার্ড পরিবর্তন করেছেন: %s</string>
+    <string name="activity_stock_set">মজুদ সেট: %s</string>
+    <string name="activity_stock_adjusted">মজুদ সমন্বয়: %s</string>
+    <string name="activity_sale_created">নতুন বিক্রয়: %s</string>
 </resources>

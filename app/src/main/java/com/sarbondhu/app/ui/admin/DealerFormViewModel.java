@@ -12,6 +12,7 @@ import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.data.repository.DataException;
 import com.sarbondhu.app.data.repository.DealerRepository;
 import com.sarbondhu.app.ui.common.Errors;
+import com.sarbondhu.app.util.NumberInput;
 import com.sarbondhu.app.ui.common.Event;
 
 import java.io.IOException;
@@ -22,9 +23,16 @@ import java.util.concurrent.Executors;
 
 public class DealerFormViewModel extends AndroidViewModel {
 
-    public enum Field { SHOP_NAME, OWNER_NAME, PHONE, DISTRICT, UPAZILA, USERNAME, PASSWORD }
+    public enum Field { SHOP_NAME, OWNER_NAME, PHONE, DISTRICT, UPAZILA, ADDRESS, LICENSE, PASSWORD }
 
     static final int MIN_PASSWORD_LENGTH = 8;
+    /** 11-digit Bangladeshi mobile number, optionally with +88. */
+    private static final String PHONE_PATTERN = "^(\\+?88)?01[3-9]\\d{8}$";
+
+    /** True for an 11-digit Bangladeshi mobile number (ASCII digits), optionally with +88. */
+    static boolean isValidPhone(String phone) {
+        return phone != null && phone.matches(PHONE_PATTERN);
+    }
 
     private final DealerRepository repository;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -64,7 +72,7 @@ public class DealerFormViewModel extends AndroidViewModel {
         return saving;
     }
 
-    /** @param id 0 for a new dealer */
+    /** @param id null for a new dealer */
     public void start(String id) {
         if (started) {
             return;
@@ -88,19 +96,23 @@ public class DealerFormViewModel extends AndroidViewModel {
         });
     }
 
-    public void save(String shopName, String ownerName, String phone, String district,
-                     String upazila, String address, String username, String password,
+    public void save(String shopName, String ownerName, String phoneText, String district,
+                     String upazila, String address, String licenseNumber, String password,
                      boolean active) {
         if (Boolean.TRUE.equals(saving.getValue())) {
             return;
         }
+        String phone = NumberInput.toAsciiDigits(phoneText).trim();
         Map<Field, Integer> errors = new EnumMap<>(Field.class);
         require(errors, Field.SHOP_NAME, shopName);
         require(errors, Field.OWNER_NAME, ownerName);
-        require(errors, Field.PHONE, phone);
+        if (!isValidPhone(phone)) {
+            errors.put(Field.PHONE, R.string.error_invalid_phone);
+        }
         require(errors, Field.DISTRICT, district);
         require(errors, Field.UPAZILA, upazila);
-        require(errors, Field.USERNAME, username);
+        require(errors, Field.ADDRESS, address);
+        require(errors, Field.LICENSE, licenseNumber);
         if (dealerId == null && password.length() < MIN_PASSWORD_LENGTH) {
             errors.put(Field.PASSWORD, R.string.error_password_short);
         }
@@ -109,33 +121,35 @@ public class DealerFormViewModel extends AndroidViewModel {
             return;
         }
 
-        Shop shop = new Shop(dealerId, shopName.trim(), ownerName.trim(), phone.trim(),
-                district.trim(), upazila.trim(), address.trim(), username.trim(), password, active);
+        Shop shop = new Shop(dealerId, shopName.trim(), ownerName.trim(), phone, district.trim(),
+                upazila.trim(), address.trim(), licenseNumber.trim(), active);
+        Shop before = existing.getValue();
         saving.setValue(true);
         executor.execute(() -> {
             try {
-                String id = dealerId;
-                if (id == null) {
-                    id = repository.addDealer(shop).getId();
+                if (dealerId == null) {
+                    Shop created = repository.addDealer(shop, password);
+                    if (!active) {
+                        repository.setActive(created.getId(), false);
+                    }
                 } else {
                     repository.updateDealer(shop);
-                }
-                Shop saved = repository.getDealer(id);
-                if (saved != null && saved.isActive() != active) {
-                    repository.setActive(id, active);
+                    if (before == null || before.isActive() != active) {
+                        repository.setActive(dealerId, active);
+                    }
                 }
                 done.postValue(new Event<>(R.string.saved));
             } catch (DataException e) {
-                if (e.getReason() == DataException.Reason.USERNAME_TAKEN) {
-                    Map<Field, Integer> taken = new EnumMap<>(Field.class);
-                    taken.put(Field.USERNAME, R.string.error_username_taken);
+                Map<Field, Integer> taken = new EnumMap<>(Field.class);
+                if (e.getReason() == DataException.Reason.PHONE_TAKEN) {
+                    taken.put(Field.PHONE, R.string.error_phone_taken);
+                    fieldErrors.postValue(taken);
+                } else if (e.getReason() == DataException.Reason.LICENSE_TAKEN) {
+                    taken.put(Field.LICENSE, R.string.error_license_taken);
                     fieldErrors.postValue(taken);
                 } else {
                     message.postValue(new Event<>(Errors.messageFor(e.getReason())));
                 }
-                saving.postValue(false);
-            } catch (IOException e) {
-                message.postValue(new Event<>(R.string.error_load_data));
                 saving.postValue(false);
             }
         });
@@ -152,8 +166,6 @@ public class DealerFormViewModel extends AndroidViewModel {
                 message.postValue(new Event<>(R.string.password_reset_done));
             } catch (DataException e) {
                 message.postValue(new Event<>(Errors.messageFor(e.getReason())));
-            } catch (IOException e) {
-                message.postValue(new Event<>(R.string.error_load_data));
             }
         });
         return 0;

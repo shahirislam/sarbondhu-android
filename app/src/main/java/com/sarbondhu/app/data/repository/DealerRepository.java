@@ -1,39 +1,29 @@
 package com.sarbondhu.app.data.repository;
 
-import java.util.Objects;
-
 import android.content.Context;
 
-import com.sarbondhu.app.data.model.Admin;
-import com.sarbondhu.app.data.model.Shop;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.data.remote.ApiClient;
 import com.sarbondhu.app.data.remote.ApiException;
 import com.sarbondhu.app.data.remote.RemoteMapper;
-import com.sarbondhu.app.data.store.MockDataStore;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Admin-side management of dealers (shops). */
+/**
+ * Dealers through the API: the admin manages every dealer, a dealer reads their own profile and
+ * changes their own password. Blocking: call off the main thread.
+ */
 public class DealerRepository {
 
     private static volatile DealerRepository instance;
 
-    private final MockDataStore store;
     private final ApiClient api;
 
-    public DealerRepository(MockDataStore store) {
-        this(store, null);
-    }
-
     public DealerRepository(ApiClient api) {
-        this(null, api);
-    }
-
-    public DealerRepository(MockDataStore store, ApiClient api) {
-        this.store = store;
         this.api = api;
     }
 
@@ -41,7 +31,7 @@ public class DealerRepository {
         if (instance == null) {
             synchronized (DealerRepository.class) {
                 if (instance == null) {
-                    instance = new DealerRepository(MockDataStore.getInstance(context), ApiClient.get());
+                    instance = new DealerRepository(ApiClient.get());
                 }
             }
         }
@@ -49,64 +39,48 @@ public class DealerRepository {
     }
 
     public List<Shop> getAllDealers() throws IOException {
-        synchronized (store) {
-            store.ensureLoaded();
-            return new ArrayList<>(store.shops());
+        JsonObject data = api.get("admin/dealers?limit=100").getAsJsonObject();
+        List<Shop> dealers = new ArrayList<>();
+        for (JsonElement element : RemoteMapper.arr(data, "dealers")) {
+            dealers.add(RemoteMapper.dealerAccount(element.getAsJsonObject()));
         }
+        return dealers;
     }
 
     /** Returns null when no dealer has the id. */
     public Shop getDealer(String id) throws IOException {
-        synchronized (store) {
-            store.ensureLoaded();
-            int index = indexOf(id);
-            return index < 0 ? null : store.shops().get(index);
+        try {
+            return RemoteMapper.dealerAccount(api.get("admin/dealers/" + id).getAsJsonObject()
+                    .getAsJsonObject("dealer"));
+        } catch (ApiException e) {
+            if (e.getStatus() == 404 || e.getStatus() == 400) {
+                return null;
+            }
+            throw e;
         }
     }
 
-    public Shop addDealer(Shop draft) throws IOException, DataException {
-        synchronized (store) {
-            store.ensureLoaded();
-            requireFreeUsername(draft.getUsername(), null);
-            Shop created = draft.withId(store.nextShopId()).withActive(true);
-            store.shops().add(created);
-            ActivityLog.add(store, "নতুন ডিলার যোগ: " + created.getShopName());
-            return created;
-        }
+    /** Creates the dealer's login account and shop together; returns the new dealer. */
+    public Shop addDealer(Shop draft, String password) throws DataException {
+        JsonObject body = body(draft);
+        body.addProperty("password", password);
+        return RemoteMapper.dealerAccount(send("POST", "admin/dealers", body).getAsJsonObject("dealer"));
     }
 
-    /** Updates profile fields and username; password and active status are kept. */
-    public void updateDealer(Shop edited) throws IOException, DataException {
-        synchronized (store) {
-            store.ensureLoaded();
-            int index = requireIndex(edited.getId());
-            requireFreeUsername(edited.getUsername(), edited.getId());
-            Shop current = store.shops().get(index);
-            store.shops().set(index, edited.withPassword(current.getPassword())
-                    .withActive(current.isActive()));
-            ActivityLog.add(store, "ডিলার হালনাগাদ: " + edited.getShopName());
-        }
+    public void updateDealer(Shop edited) throws DataException {
+        send("PATCH", "admin/dealers/" + edited.getId(), body(edited));
     }
 
-    public void setActive(String id, boolean active) throws IOException, DataException {
-        synchronized (store) {
-            store.ensureLoaded();
-            int index = requireIndex(id);
-            Shop updated = store.shops().get(index).withActive(active);
-            store.shops().set(index, updated);
-            ActivityLog.add(store, (active ? "ডিলার সক্রিয়: " : "ডিলার নিষ্ক্রিয়: ")
-                    + updated.getShopName());
-        }
+    public void setActive(String id, boolean active) throws DataException {
+        JsonObject body = new JsonObject();
+        body.addProperty("isActive", active);
+        send("PATCH", "admin/dealers/" + id, body);
     }
 
-    public void resetPassword(String id, String newPassword) throws IOException, DataException {
-        synchronized (store) {
-            store.ensureLoaded();
-            int index = requireIndex(id);
-            Shop updated = store.shops().get(index).withPassword(newPassword);
-            store.shops().set(index, updated);
-            ActivityLog.add(store, "পাসওয়ার্ড রিসেট: " + updated.getShopName());
-        }
+    public void resetPassword(String id, String newPassword) throws DataException {
+        JsonObject body = new JsonObject();
+        body.addProperty("newPassword", newPassword);
+        send("PATCH", "admin/dealers/" + id + "/password", body);
     }
 
     /** The logged-in dealer's own shop. */
@@ -120,8 +94,13 @@ public class DealerRepository {
         JsonObject body = new JsonObject();
         body.addProperty("currentPassword", currentPassword);
         body.addProperty("newPassword", newPassword);
+        send("PATCH", "auth/password", body);
+    }
+
+    private JsonObject send(String method, String path, JsonObject body) throws DataException {
         try {
-            api.patch("auth/password", body);
+            JsonElement data = "POST".equals(method) ? api.post(path, body) : api.patch(path, body);
+            return data != null && data.isJsonObject() ? data.getAsJsonObject() : new JsonObject();
         } catch (ApiException e) {
             throw DataException.from(e);
         } catch (IOException e) {
@@ -129,35 +108,17 @@ public class DealerRepository {
         }
     }
 
-    private void requireFreeUsername(String username, String ownId) throws DataException {
-        String wanted = AuthRepository.normalise(username);
-        for (Admin admin : store.admins()) {
-            if (AuthRepository.normalise(admin.getUsername()).equals(wanted)) {
-                throw new DataException(DataException.Reason.USERNAME_TAKEN);
-            }
-        }
-        for (Shop shop : store.shops()) {
-            if (!Objects.equals(shop.getId(), ownId) && AuthRepository.normalise(shop.getUsername()).equals(wanted)) {
-                throw new DataException(DataException.Reason.USERNAME_TAKEN);
-            }
-        }
-    }
-
-    private int requireIndex(String id) throws DataException {
-        int index = indexOf(id);
-        if (index < 0) {
-            throw new DataException(DataException.Reason.NOT_FOUND);
-        }
-        return index;
-    }
-
-    private int indexOf(String id) {
-        List<Shop> shops = store.shops();
-        for (int i = 0; i < shops.size(); i++) {
-            if (Objects.equals(shops.get(i).getId(), id)) {
-                return i;
-            }
-        }
-        return -1;
+    /** The login phone is also the shop's contact phone farmers see. */
+    private static JsonObject body(Shop shop) {
+        JsonObject body = new JsonObject();
+        body.addProperty("name", shop.getOwnerName());
+        body.addProperty("phone", shop.getPhone());
+        body.addProperty("contactPhone", shop.getPhone());
+        body.addProperty("shopName", shop.getShopName());
+        body.addProperty("licenseNumber", shop.getLicenseNumber());
+        body.addProperty("shopAddress", shop.getAddress());
+        body.addProperty("district", shop.getDistrict());
+        body.addProperty("upazila", shop.getUpazila());
+        return body;
     }
 }

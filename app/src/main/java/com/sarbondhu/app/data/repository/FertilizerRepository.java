@@ -1,64 +1,43 @@
 package com.sarbondhu.app.data.repository;
 
-import java.util.Objects;
-
 import android.content.Context;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.sarbondhu.app.data.model.Fertilizer;
 import com.sarbondhu.app.data.model.FertilizerDetail;
 import com.sarbondhu.app.data.model.FertilizerItem;
 import com.sarbondhu.app.data.model.HomeData;
-import com.sarbondhu.app.data.model.Shop;
 import com.sarbondhu.app.data.model.ShopStock;
-import com.sarbondhu.app.data.model.Stock;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.sarbondhu.app.data.model.Weather;
 import com.sarbondhu.app.data.remote.ApiClient;
 import com.sarbondhu.app.data.remote.ApiException;
 import com.sarbondhu.app.data.remote.RemoteMapper;
-import com.sarbondhu.app.data.source.DataLoader;
-import com.sarbondhu.app.data.store.MockDataStore;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Single access point for fertilizer data. Methods are blocking — call them off the main thread.
- * Farmer screens read from the API; admin editing still uses the mock store until it is moved over.
+ * Fertilizers through the API: farmer screens read the public catalogue, the admin edits it.
+ * Blocking: call off the main thread.
  */
 public class FertilizerRepository {
 
     private static volatile FertilizerRepository instance;
 
-    private final MockDataStore store;
     private final ApiClient api;
 
-    public FertilizerRepository(MockDataStore store) {
-        this(store, null);
-    }
-
     public FertilizerRepository(ApiClient api) {
-        this(null, api);
-    }
-
-    public FertilizerRepository(MockDataStore store, ApiClient api) {
-        this.store = store;
         this.api = api;
-    }
-
-    public FertilizerRepository(DataLoader loader) {
-        this(new MockDataStore(loader));
     }
 
     public static FertilizerRepository getInstance(Context context) {
         if (instance == null) {
             synchronized (FertilizerRepository.class) {
                 if (instance == null) {
-                    instance = new FertilizerRepository(MockDataStore.getInstance(context), ApiClient.get());
+                    instance = new FertilizerRepository(ApiClient.get());
                 }
             }
         }
@@ -80,67 +59,77 @@ public class FertilizerRepository {
         return new HomeData(getFertilizerItems(), Weather.defaultWeather());
     }
 
+    /** Admin list: active fertilizers only (deleting one deactivates it). */
     public List<Fertilizer> getAllFertilizers() throws IOException {
-        synchronized (store) {
-            store.ensureLoaded();
-            return new ArrayList<>(store.fertilizers());
+        JsonObject data = api.get("admin/fertilizers?isActive=true&limit=100").getAsJsonObject();
+        List<Fertilizer> fertilizers = new ArrayList<>();
+        for (JsonElement element : RemoteMapper.arr(data, "fertilizers")) {
+            fertilizers.add(RemoteMapper.fertilizer(element.getAsJsonObject()));
         }
+        return fertilizers;
     }
 
-    /** Returns null when no fertilizer has the given id. */
+    /** Returns null when no fertilizer has the id. */
     public Fertilizer getFertilizer(String id) throws IOException {
-        synchronized (store) {
-            store.ensureLoaded();
-            int index = indexOf(id);
-            return index < 0 ? null : store.fertilizers().get(index);
-        }
-    }
-
-    /** Adds a fertilizer; the draft's id is ignored and a new one assigned. */
-    public Fertilizer addFertilizer(Fertilizer draft) throws IOException {
-        synchronized (store) {
-            store.ensureLoaded();
-            Fertilizer created = draft.withId(store.nextFertilizerId());
-            store.fertilizers().add(created);
-            ActivityLog.add(store, "নতুন সার যোগ: " + created.getName());
-            return created;
-        }
-    }
-
-    public void updateFertilizer(Fertilizer edited) throws IOException, DataException {
-        synchronized (store) {
-            store.ensureLoaded();
-            int index = indexOf(edited.getId());
-            if (index < 0) {
-                throw new DataException(DataException.Reason.NOT_FOUND);
+        try {
+            return RemoteMapper.fertilizer(api.get("admin/fertilizers/" + id).getAsJsonObject()
+                    .getAsJsonObject("fertilizer"));
+        } catch (ApiException e) {
+            if (e.getStatus() == 404 || e.getStatus() == 400) {
+                return null;
             }
-            store.fertilizers().set(index, edited);
-            ActivityLog.add(store, "সার হালনাগাদ: " + edited.getName());
+            throw e;
         }
     }
 
-    /** Removes the fertilizer and every dealer's stock of it. */
-    public void deleteFertilizer(String id) throws IOException, DataException {
-        synchronized (store) {
-            store.ensureLoaded();
-            int index = indexOf(id);
-            if (index < 0) {
-                throw new DataException(DataException.Reason.NOT_FOUND);
+    public void addFertilizer(Fertilizer draft) throws DataException {
+        send("POST", "admin/fertilizers", body(draft));
+    }
+
+    public void updateFertilizer(Fertilizer edited) throws DataException {
+        send("PATCH", "admin/fertilizers/" + edited.getId(), body(edited));
+    }
+
+    /** Deactivates it on the server; sales history keeps pointing at it. */
+    public void deleteFertilizer(String id) throws DataException {
+        send("DELETE", "admin/fertilizers/" + id, null);
+    }
+
+    private void send(String method, String path, JsonObject body) throws DataException {
+        try {
+            switch (method) {
+                case "POST":
+                    api.post(path, body);
+                    break;
+                case "PATCH":
+                    api.patch(path, body);
+                    break;
+                default:
+                    api.delete(path);
             }
-            Fertilizer removed = store.fertilizers().remove(index);
-            store.stocks().removeIf(stock -> Objects.equals(stock.getFertilizerId(), id));
-            ActivityLog.add(store, "সার মুছে ফেলা: " + removed.getName());
+        } catch (ApiException e) {
+            throw DataException.from(e);
+        } catch (IOException e) {
+            throw new DataException(DataException.Reason.NETWORK, e);
         }
     }
 
-    private int indexOf(String id) {
-        List<Fertilizer> fertilizers = store.fertilizers();
-        for (int i = 0; i < fertilizers.size(); i++) {
-            if (Objects.equals(fertilizers.get(i).getId(), id)) {
-                return i;
-            }
+    static JsonObject body(Fertilizer fertilizer) {
+        JsonObject body = new JsonObject();
+        body.addProperty("name", fertilizer.getName());
+        body.addProperty("type", fertilizer.getType().isEmpty() ? "Other" : fertilizer.getType());
+        body.addProperty("category", fertilizer.getCategory());
+        body.addProperty("npkRatio", fertilizer.getNpkRatio());
+        body.addProperty("description", fertilizer.getDescription());
+        body.addProperty("usage", fertilizer.getUsage());
+        JsonArray crops = new JsonArray();
+        for (String crop : fertilizer.getRecommendedCrops()) {
+            crops.add(crop);
         }
-        return -1;
+        body.add("recommendedCrops", crops);
+        body.addProperty("pricePerUnit", fertilizer.getUnitPrice());
+        body.addProperty("unit", RemoteMapper.unitCode(fertilizer.getUnit()));
+        return body;
     }
 
     /** Returns null when no active fertilizer has the given id. */

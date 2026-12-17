@@ -34,11 +34,11 @@ public class DealerFormActivity extends AppCompatActivity {
     private EditText district;
     private EditText upazila;
     private EditText address;
-    private EditText username;
+    private EditText licenseNumber;
     private EditText password;
     private MaterialSwitch activeSwitch;
 
-    /** @param dealerId 0 to add a new dealer */
+    /** @param dealerId null to add a new dealer */
     public static Intent newIntent(Context context, String dealerId) {
         return new Intent(context, DealerFormActivity.class).putExtra(EXTRA_ID, dealerId);
     }
@@ -58,7 +58,7 @@ public class DealerFormActivity extends AppCompatActivity {
         district = findViewById(R.id.district);
         upazila = findViewById(R.id.upazila);
         address = findViewById(R.id.address);
-        username = findViewById(R.id.username);
+        licenseNumber = findViewById(R.id.license_number);
         password = findViewById(R.id.password);
         activeSwitch = findViewById(R.id.active_switch);
 
@@ -103,7 +103,7 @@ public class DealerFormActivity extends AppCompatActivity {
                 FertilizerFormActivity.text(shopName), FertilizerFormActivity.text(ownerName),
                 FertilizerFormActivity.text(phone), FertilizerFormActivity.text(district),
                 FertilizerFormActivity.text(upazila), FertilizerFormActivity.text(address),
-                FertilizerFormActivity.text(username), FertilizerFormActivity.text(password),
+                FertilizerFormActivity.text(licenseNumber), FertilizerFormActivity.text(password),
                 activeSwitch.isChecked()));
     }
 
@@ -114,7 +114,7 @@ public class DealerFormActivity extends AppCompatActivity {
         district.setText(shop.getDistrict());
         upazila.setText(shop.getUpazila());
         address.setText(shop.getAddress());
-        username.setText(shop.getUsername());
+        licenseNumber.setText(shop.getLicenseNumber());
         activeSwitch.setChecked(shop.isActive());
     }
 
@@ -124,7 +124,8 @@ public class DealerFormActivity extends AppCompatActivity {
         setError(R.id.phone_layout, errors.get(DealerFormViewModel.Field.PHONE));
         setError(R.id.district_layout, errors.get(DealerFormViewModel.Field.DISTRICT));
         setError(R.id.upazila_layout, errors.get(DealerFormViewModel.Field.UPAZILA));
-        setError(R.id.username_layout, errors.get(DealerFormViewModel.Field.USERNAME));
+        setError(R.id.address_layout, errors.get(DealerFormViewModel.Field.ADDRESS));
+        setError(R.id.license_layout, errors.get(DealerFormViewModel.Field.LICENSE));
         setError(R.id.password_layout, errors.get(DealerFormViewModel.Field.PASSWORD));
     }
 

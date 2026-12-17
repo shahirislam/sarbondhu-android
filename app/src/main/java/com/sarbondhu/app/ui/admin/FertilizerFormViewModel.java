@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 
 public class FertilizerFormViewModel extends AndroidViewModel {
 
-    public enum Field { NAME, CATEGORY, PRICE, UNIT }
+    public enum Field { NAME, TYPE, PRICE, UNIT }
 
     private final FertilizerRepository repository;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -88,8 +88,9 @@ public class FertilizerFormViewModel extends AndroidViewModel {
         });
     }
 
-    public void save(String name, String category, String npk, String priceText, String unit,
-                     String description, String usage, String cropsText) {
+    /** @param typeCode one of {@link #TYPE_CODES}, or "" when none is picked */
+    public void save(String name, String typeCode, String category, String npk, String priceText,
+                     String unit, String description, String usage, String cropsText) {
         if (Boolean.TRUE.equals(saving.getValue())) {
             return;
         }
@@ -97,8 +98,8 @@ public class FertilizerFormViewModel extends AndroidViewModel {
         if (name.trim().isEmpty()) {
             errors.put(Field.NAME, R.string.error_required);
         }
-        if (category.trim().isEmpty()) {
-            errors.put(Field.CATEGORY, R.string.error_required);
+        if (typeIndex(typeCode) < 0) {
+            errors.put(Field.TYPE, R.string.error_required);
         }
         Double price = NumberInput.parse(priceText);
         if (price == null || price < 0) {
@@ -112,8 +113,8 @@ public class FertilizerFormViewModel extends AndroidViewModel {
             return;
         }
 
-        Fertilizer fertilizer = new Fertilizer(fertilizerId, name.trim(), category.trim(), npk.trim(),
-                description.trim(), usage.trim(), splitCrops(cropsText), price, unit.trim());
+        Fertilizer fertilizer = new Fertilizer(fertilizerId, name.trim(), typeCode, category.trim(),
+                npk.trim(), description.trim(), usage.trim(), splitCrops(cropsText), price, unit.trim());
         saving.setValue(true);
         executor.execute(() -> {
             try {
@@ -125,9 +126,6 @@ public class FertilizerFormViewModel extends AndroidViewModel {
                 done.postValue(new Event<>(R.string.saved));
             } catch (DataException e) {
                 failure.postValue(new Event<>(Errors.messageFor(e.getReason())));
-                saving.postValue(false);
-            } catch (IOException e) {
-                failure.postValue(new Event<>(R.string.error_load_data));
                 saving.postValue(false);
             }
         });
@@ -145,11 +143,21 @@ public class FertilizerFormViewModel extends AndroidViewModel {
             } catch (DataException e) {
                 failure.postValue(new Event<>(Errors.messageFor(e.getReason())));
                 saving.postValue(false);
-            } catch (IOException e) {
-                failure.postValue(new Event<>(R.string.error_load_data));
-                saving.postValue(false);
             }
         });
+    }
+
+    /** Fertilizer types the server accepts, in the order of {@code R.array.fertilizer_type_labels}. */
+    static final String[] TYPE_CODES = {"Urea", "TSP", "MOP", "DAP", "NPK", "Gypsum", "Zinc", "Other"};
+
+    /** Position of a type code in {@link #TYPE_CODES}, or -1. */
+    static int typeIndex(String code) {
+        for (int i = 0; i < TYPE_CODES.length; i++) {
+            if (TYPE_CODES[i].equals(code)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** Comma-separated crops, trimmed, blanks dropped. */

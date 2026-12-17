@@ -14,8 +14,6 @@ public final class Errors {
     @StringRes
     public static int messageFor(DataException.Reason reason) {
         switch (reason) {
-            case USERNAME_TAKEN:
-                return R.string.error_username_taken;
             case NEGATIVE_STOCK:
                 return R.string.error_negative_stock;
             case INVALID_AMOUNT:
