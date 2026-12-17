@@ -6,14 +6,16 @@ plugins {
 def keystorePropsFile = file(System.getenv('SARBONDHU_KEYSTORE_PROPS') ?: '../../sarbondhu-keystore/keystore.properties')
 def keystoreProps = new Properties()
 
-// Backend address. Override per computer in local.properties with sarbondhu.apiUrl=...
-// (macOS AirPlay Receiver holds port 5000, so a Mac may need another port.)
+// Backend address. Every build uses the deployed backend. To try a backend running on this
+// computer, a debug build can override it in local.properties, for example
+// sarbondhu.apiUrl=http://10.0.2.2:5050/api/v1/ (macOS AirPlay Receiver holds port 5000).
 def localProps = new Properties()
 def localPropsFile = rootProject.file('local.properties')
 if (localPropsFile.exists()) {
     localPropsFile.withInputStream { localProps.load(it) }
 }
-def apiUrl = localProps.getProperty('sarbondhu.apiUrl', 'http://10.0.2.2:5000/api/v1/')
+def deployedApiUrl = 'https://sarbondhu.tmgcompetitions.co.uk/api/v1/'
+def apiUrl = localProps.getProperty('sarbondhu.apiUrl', deployedApiUrl)
 if (keystorePropsFile.exists()) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 }
@@ -50,8 +52,8 @@ android {
     buildTypes {
         release {
             minifyEnabled = false
-            // TODO set the deployed backend url here before a release build
-            buildConfigField 'String', 'API_BASE_URL', "\"${apiUrl}\""
+            // Release builds always talk to the deployed backend, never a local override.
+            buildConfigField 'String', 'API_BASE_URL', "\"${deployedApiUrl}\""
             if (keystorePropsFile.exists()) {
                 signingConfig = signingConfigs.release
             }
