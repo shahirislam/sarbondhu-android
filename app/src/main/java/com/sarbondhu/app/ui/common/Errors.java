@@ -30,6 +30,8 @@ public final class Errors {
                 return R.string.error_server;
             case INVALID_INPUT:
                 return R.string.error_invalid_input;
+            case INVALID_IMAGE:
+                return R.string.error_invalid_image;
             case NETWORK:
                 return R.string.error_network;
             case PHONE_TAKEN:

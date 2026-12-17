@@ -97,6 +97,53 @@ public class DealerRepository {
         send("PATCH", "auth/password", body);
     }
 
+    /** Admin sets a dealer's face photo; returns the stored photo address. */
+    public String uploadPhoto(String dealerId, byte[] jpeg) throws DataException {
+        return upload("admin/dealers/" + dealerId + "/photo", jpeg);
+    }
+
+    /** Admin removes a dealer's photo. */
+    public void removePhoto(String dealerId) throws DataException {
+        delete("admin/dealers/" + dealerId + "/photo");
+    }
+
+    /** The logged-in dealer sets their own photo; returns the stored photo address. */
+    public String uploadOwnPhoto(byte[] jpeg) throws DataException {
+        return upload("dealer/profile/picture", jpeg);
+    }
+
+    /** The logged-in dealer removes their own photo. Having none already is fine. */
+    public void removeOwnPhoto() throws DataException {
+        try {
+            delete("dealer/profile/picture");
+        } catch (DataException e) {
+            if (e.getReason() != DataException.Reason.NOT_FOUND) {
+                throw e;
+            }
+        }
+    }
+
+    private String upload(String path, byte[] jpeg) throws DataException {
+        try {
+            JsonElement data = api.upload(path, "profilePicture", jpeg);
+            return RemoteMapper.photoUrl(data.getAsJsonObject(), "profilePicture");
+        } catch (ApiException e) {
+            throw DataException.from(e);
+        } catch (IOException e) {
+            throw new DataException(DataException.Reason.NETWORK, e);
+        }
+    }
+
+    private void delete(String path) throws DataException {
+        try {
+            api.delete(path);
+        } catch (ApiException e) {
+            throw DataException.from(e);
+        } catch (IOException e) {
+            throw new DataException(DataException.Reason.NETWORK, e);
+        }
+    }
+
     private JsonObject send(String method, String path, JsonObject body) throws DataException {
         try {
             JsonElement data = "POST".equals(method) ? api.post(path, body) : api.patch(path, body);

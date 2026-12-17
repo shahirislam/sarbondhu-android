@@ -218,4 +218,5 @@
     <string name="error_too_short_2">কমপক্ষে ২ অক্ষর লিখুন</string>
     <string name="error_too_short_5">কমপক্ষে ৫ অক্ষর লিখুন</string>
     <string name="invoice_none">পুরনো বিক্রয়</string>
+    <string name="error_invalid_image">ছবিটি নেওয়া যায়নি। JPG বা PNG ছবি দিন (৫ MB এর কম)।</string>
 </resources>

@@ -11,7 +11,9 @@ public class DataException extends Exception {
 
     public enum Reason { NOT_FOUND, NEGATIVE_STOCK, INVALID_AMOUNT,
         INSUFFICIENT_STOCK, EMPTY_CART, DEALER_INACTIVE, WRONG_PASSWORD,
-        NETWORK, PHONE_TAKEN, LICENSE_TAKEN, SESSION_EXPIRED, SERVER, INVALID_INPUT }
+        NETWORK, PHONE_TAKEN, LICENSE_TAKEN, SESSION_EXPIRED, SERVER, INVALID_INPUT,
+        /** The photo was refused: not a JPEG/PNG/WEBP, or too large. */
+        INVALID_IMAGE }
 
     private final Reason reason;
 
@@ -57,6 +59,9 @@ public class DataException extends Exception {
             }
             return Reason.SERVER;
         }
+        if (status == 413) {
+            return Reason.INVALID_IMAGE;
+        }
         if (status >= 500 || status == 429) {
             return Reason.SERVER;
         }
@@ -65,6 +70,9 @@ public class DataException extends Exception {
         }
         if (message.contains("below zero")) {
             return Reason.NEGATIVE_STOCK;
+        }
+        if (fields.contains("file") || fields.contains("image") || fields.contains("profilePicture")) {
+            return Reason.INVALID_IMAGE;
         }
         if (fields.contains("currentPassword")) {
             return Reason.WRONG_PASSWORD;

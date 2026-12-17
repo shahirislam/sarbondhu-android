@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.MediaType;
+import okhttp3.MultipartBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -28,6 +29,7 @@ import okhttp3.ResponseBody;
 public class ApiClient {
 
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
+    private static final MediaType JPEG = MediaType.get("image/jpeg");
     private static volatile ApiClient instance;
 
     private final String baseUrl;
@@ -75,6 +77,18 @@ public class ApiClient {
         return send(path, "DELETE", null);
     }
 
+    /** Sends a JPEG photo as a multipart form upload (file name photo.jpg) under the given field. */
+    public JsonElement upload(String path, String field, byte[] jpeg) throws IOException {
+        RequestBody body = new MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart(field, "photo.jpg", RequestBody.create(jpeg, JPEG))
+                .build();
+        // A photo on a slow connection can take longer than a normal request.
+        OkHttpClient slow = http.newBuilder().writeTimeout(60, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS).build();
+        return execute(slow, path, "POST", body);
+    }
+
     private JsonElement send(String path, String method, Object body) throws IOException {
         RequestBody requestBody = null;
         if (body != null) {
@@ -83,6 +97,11 @@ public class ApiClient {
         } else if (!"GET".equals(method) && !"DELETE".equals(method)) {
             requestBody = RequestBody.create("{}", JSON);
         }
+        return execute(http, path, method, requestBody);
+    }
+
+    private JsonElement execute(OkHttpClient client, String path, String method, RequestBody requestBody)
+            throws IOException {
 
         Request.Builder builder = new Request.Builder()
                 .url(baseUrl + (path.startsWith("/") ? path.substring(1) : path))
@@ -93,7 +112,7 @@ public class ApiClient {
             builder.header("Authorization", "Bearer " + token);
         }
 
-        try (Response response = http.newCall(builder.build()).execute()) {
+        try (Response response = client.newCall(builder.build()).execute()) {
             ResponseBody responseBody = response.body();
             String text = responseBody == null ? "" : responseBody.string();
             JsonObject envelope = parse(text);

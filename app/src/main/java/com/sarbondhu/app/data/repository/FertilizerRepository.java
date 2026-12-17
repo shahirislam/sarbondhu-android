@@ -95,6 +95,23 @@ public class FertilizerRepository {
         send("DELETE", "admin/fertilizers/" + id, null);
     }
 
+    /** Admin sets the fertilizer's bag photo; returns the stored photo address. */
+    public String uploadImage(String id, byte[] jpeg) throws DataException {
+        try {
+            JsonElement data = api.upload("admin/fertilizers/" + id + "/image", "image", jpeg);
+            return RemoteMapper.photoUrl(RemoteMapper.obj(data.getAsJsonObject(), "fertilizer"), "image");
+        } catch (ApiException e) {
+            throw DataException.from(e);
+        } catch (IOException e) {
+            throw new DataException(DataException.Reason.NETWORK, e);
+        }
+    }
+
+    /** Admin removes the fertilizer's photo. */
+    public void removeImage(String id) throws DataException {
+        send("DELETE", "admin/fertilizers/" + id + "/image", null);
+    }
+
     private void send(String method, String path, JsonObject body) throws DataException {
         try {
             switch (method) {
