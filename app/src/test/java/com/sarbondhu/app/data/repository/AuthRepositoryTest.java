@@ -25,7 +25,7 @@ public class AuthRepositoryTest {
         LoginOutcome outcome = auth.login(Role.ADMIN, "  Admin ", "admin123");
 
         assertEquals(LoginResult.SUCCESS, outcome.getResult());
-        assertEquals(1, outcome.getUserId());
+        assertEquals("1", outcome.getUserId());
         assertEquals("অ্যাডমিন", outcome.getDisplayName());
     }
 
@@ -40,7 +40,7 @@ public class AuthRepositoryTest {
         LoginOutcome outcome = auth.login(Role.DEALER, "dealer10", "dealer123");
 
         assertEquals(LoginResult.SUCCESS, outcome.getResult());
-        assertEquals(10, outcome.getUserId());
+        assertEquals("10", outcome.getUserId());
         assertEquals("দোকান 10", outcome.getDisplayName());
     }
 

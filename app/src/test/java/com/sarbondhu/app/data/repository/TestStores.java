@@ -24,12 +24,12 @@ final class TestStores {
     }
 
     static Fertilizer fertilizer(int id, String name) {
-        return new Fertilizer(id, name, "ধরন", "০-০-০", "বিবরণ", "ব্যবহার",
+        return new Fertilizer(String.valueOf(id), name, "ধরন", "০-০-০", "বিবরণ", "ব্যবহার",
                 Collections.singletonList("ধান"), 20.0, "কেজি");
     }
 
     static Shop dealer(int id, String username, boolean active) {
-        return new Shop(id, "দোকান " + id, "মালিক", "0171", "জেলা", "উপজেলা", "ঠিকানা",
+        return new Shop(String.valueOf(id), "দোকান " + id, "মালিক", "0171", "জেলা", "উপজেলা", "ঠিকানা",
                 username, "dealer123", active);
     }
 
@@ -44,24 +44,24 @@ final class TestStores {
     }
 
     static Sale sale(int id, int shopId, int daysAgo, String time, SaleItem... items) {
-        return new Sale(id, String.format("SB-%04d", id), shopId, "ক্রেতা " + id, "", daysAgo, time,
+        return new Sale(String.valueOf(id), String.format("SB-%04d", id), String.valueOf(shopId), "ক্রেতা " + id, "", daysAgo, time,
                 Arrays.asList(items));
     }
 
     /** A sale made {@code minutesAgo} before load time. */
     static Sale recentSale(int id, int shopId, int minutesAgo, SaleItem... items) {
-        return Sale.minutesAgo(id, String.format("SB-%04d", id), shopId, "ক্রেতা " + id, "",
+        return Sale.minutesAgo(String.valueOf(id), String.format("SB-%04d", id), String.valueOf(shopId), "ক্রেতা " + id, "",
                 minutesAgo, Arrays.asList(items));
     }
 
     /** Dealer 10: two sales today, one earlier this month, one last month. Dealer 20: one today. */
     static List<Sale> sampleSales() {
         return Arrays.asList(
-                recentSale(1, 10, 360, new SaleItem(1, 10, 27)),      // 09:00
-                recentSale(2, 10, 210, new SaleItem(1, 5, 27), new SaleItem(2, 2, 25)), // 11:30
-                sale(3, 10, 5, "10:00", new SaleItem(2, 4, 25)),
-                sale(4, 10, 20, "10:00", new SaleItem(1, 100, 26)),
-                recentSale(5, 20, 300, new SaleItem(1, 1, 27)));
+                recentSale(1, 10, 360, new SaleItem("1", 10, 27)),      // 09:00
+                recentSale(2, 10, 210, new SaleItem("1", 5, 27), new SaleItem("2", 2, 25)), // 11:30
+                sale(3, 10, 5, "10:00", new SaleItem("2", 4, 25)),
+                sale(4, 10, 20, "10:00", new SaleItem("1", 100, 26)),
+                recentSale(5, 20, 300, new SaleItem("1", 1, 27)));
     }
 
     static MockDataStore storeWithSales() throws IOException {
@@ -84,10 +84,10 @@ final class TestStores {
                 Arrays.asList(fertilizer(1, "ইউরিয়া"), fertilizer(2, "টিএসপি")),
                 Arrays.asList(dealer(10, "dealer10", true), dealer(20, "dealer20", false)),
                 Arrays.asList(
-                        new Stock(10, 1, 500.0, 27.0),
-                        new Stock(10, 2, 40.0, 25.0),
-                        new Stock(20, 1, 5.0, 27.0)));
-        data.setAdmins(Collections.singletonList(new Admin(1, "admin", "admin123", "অ্যাডমিন")));
+                        new Stock("10", "1", 500.0, 27.0),
+                        new Stock("10", "2", 40.0, 25.0),
+                        new Stock("20", "1", 5.0, 27.0)));
+        data.setAdmins(Collections.singletonList(new Admin("1", "admin", "admin123", "অ্যাডমিন")));
         return data;
     }
 }

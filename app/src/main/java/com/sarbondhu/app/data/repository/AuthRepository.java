@@ -18,10 +18,10 @@ public class AuthRepository {
 
     public static final class LoginOutcome {
         private final LoginResult result;
-        private final int userId;
+        private final String userId;
         private final String displayName;
 
-        LoginOutcome(LoginResult result, int userId, String displayName) {
+        LoginOutcome(LoginResult result, String userId, String displayName) {
             this.result = result;
             this.userId = userId;
             this.displayName = displayName;
@@ -31,7 +31,7 @@ public class AuthRepository {
             return result;
         }
 
-        public int getUserId() {
+        public String getUserId() {
             return userId;
         }
 
@@ -76,11 +76,11 @@ public class AuthRepository {
                             && shop.getPassword().equals(password)) {
                         return shop.isActive()
                                 ? new LoginOutcome(LoginResult.SUCCESS, shop.getId(), shop.getShopName())
-                                : new LoginOutcome(LoginResult.INACTIVE, 0, "");
+                                : new LoginOutcome(LoginResult.INACTIVE, null, "");
                     }
                 }
             }
-            return new LoginOutcome(LoginResult.WRONG_CREDENTIALS, 0, "");
+            return new LoginOutcome(LoginResult.WRONG_CREDENTIALS, null, "");
         }
     }
 

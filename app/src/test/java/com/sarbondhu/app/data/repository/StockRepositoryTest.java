@@ -28,9 +28,9 @@ public class StockRepositoryTest {
 
     @Test
     public void dealerStockListsEveryFertilizerWithDefaults() throws IOException {
-        store.stocks().removeIf(s -> s.getShopId() == 10 && s.getFertilizerId() == 2);
+        store.stocks().removeIf(s -> "10".equals(s.getShopId()) && "2".equals(s.getFertilizerId()));
 
-        List<DealerStockRow> rows = stock.getDealerStock(10);
+        List<DealerStockRow> rows = stock.getDealerStock("10");
 
         assertEquals(2, rows.size());
         assertEquals(500.0, rows.get(0).getQuantity(), 0.001);
@@ -42,9 +42,9 @@ public class StockRepositoryTest {
 
     @Test
     public void setStockReplacesQuantityAndPrice() throws Exception {
-        stock.setStock(10, 1, 120, 30);
+        stock.setStock("10", "1", 120, 30);
 
-        DealerStockRow row = stock.getDealerStock(10).get(0);
+        DealerStockRow row = stock.getDealerStock("10").get(0);
         assertEquals(120.0, row.getQuantity(), 0.001);
         assertEquals(30.0, row.getSellingPrice(), 0.001);
         assertEquals(3, store.stocks().size());
@@ -53,7 +53,7 @@ public class StockRepositoryTest {
 
     @Test
     public void setStockCreatesMissingRow() throws Exception {
-        stock.setStock(20, 2, 60, 26);
+        stock.setStock("20", "2", 60, 26);
 
         assertEquals(4, store.stocks().size());
     }
@@ -61,7 +61,7 @@ public class StockRepositoryTest {
     @Test
     public void setStockRejectsNegativeQuantity() throws IOException {
         try {
-            stock.setStock(10, 1, -1, 30);
+            stock.setStock("10", "1", -1, 30);
             fail("expected DataException");
         } catch (DataException e) {
             assertEquals(DataException.Reason.NEGATIVE_STOCK, e.getReason());
@@ -70,27 +70,27 @@ public class StockRepositoryTest {
 
     @Test
     public void adjustAddsAndSubtracts() throws Exception {
-        stock.adjustStock(10, 1, 50);
-        stock.adjustStock(10, 1, -200);
+        stock.adjustStock("10", "1", 50);
+        stock.adjustStock("10", "1", -200);
 
-        assertEquals(350.0, stock.getDealerStock(10).get(0).getQuantity(), 0.001);
+        assertEquals(350.0, stock.getDealerStock("10").get(0).getQuantity(), 0.001);
     }
 
     @Test
     public void adjustBelowZeroFailsAndLeavesStockUnchanged() throws IOException {
         try {
-            stock.adjustStock(10, 2, -41);
+            stock.adjustStock("10", "2", -41);
             fail("expected DataException");
         } catch (DataException e) {
             assertEquals(DataException.Reason.NEGATIVE_STOCK, e.getReason());
         }
-        assertEquals(40.0, stock.getDealerStock(10).get(1).getQuantity(), 0.001);
+        assertEquals(40.0, stock.getDealerStock("10").get(1).getQuantity(), 0.001);
     }
 
     @Test
     public void adjustUnknownDealerIsNotFound() throws IOException {
         try {
-            stock.adjustStock(99, 1, 5);
+            stock.adjustStock("99", "1", 5);
             fail("expected DataException");
         } catch (DataException e) {
             assertEquals(DataException.Reason.NOT_FOUND, e.getReason());
@@ -113,9 +113,9 @@ public class StockRepositoryTest {
 
     @Test
     public void adjustThatOverflowsIsRejected() throws Exception {
-        stock.setStock(10, 1, Double.MAX_VALUE, 27);
+        stock.setStock("10", "1", Double.MAX_VALUE, 27);
         try {
-            stock.adjustStock(10, 1, Double.MAX_VALUE);
+            stock.adjustStock("10", "1", Double.MAX_VALUE);
             fail("expected DataException");
         } catch (DataException e) {
             assertEquals(DataException.Reason.INVALID_AMOUNT, e.getReason());

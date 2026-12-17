@@ -20,13 +20,13 @@ import java.util.Objects;
 public class AdminRowAdapter extends ListAdapter<AdminRow, AdminRowAdapter.ViewHolder> {
 
     public interface OnRowClick {
-        void onClick(int id);
+        void onClick(String id);
     }
 
     private static final DiffUtil.ItemCallback<AdminRow> DIFF = new DiffUtil.ItemCallback<AdminRow>() {
         @Override
         public boolean areItemsTheSame(@NonNull AdminRow a, @NonNull AdminRow b) {
-            return a.id == b.id;
+            return Objects.equals(a.id, b.id);
         }
 
         @Override

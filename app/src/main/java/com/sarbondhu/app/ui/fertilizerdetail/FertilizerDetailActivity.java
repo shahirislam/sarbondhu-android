@@ -39,7 +39,7 @@ public class FertilizerDetailActivity extends AppCompatActivity {
     private TextView noShopsText;
     private RecyclerView shopList;
 
-    public static Intent newIntent(Context context, int fertilizerId) {
+    public static Intent newIntent(Context context, String fertilizerId) {
         return new Intent(context, FertilizerDetailActivity.class)
                 .putExtra(EXTRA_FERTILIZER_ID, fertilizerId);
     }
@@ -73,7 +73,7 @@ public class FertilizerDetailActivity extends AppCompatActivity {
         FertilizerDetailViewModel viewModel =
                 new ViewModelProvider(this).get(FertilizerDetailViewModel.class);
         viewModel.getState().observe(this, this::render);
-        viewModel.load(getIntent().getIntExtra(EXTRA_FERTILIZER_ID, -1));
+        viewModel.load(getIntent().getStringExtra(EXTRA_FERTILIZER_ID));
     }
 
     @Override

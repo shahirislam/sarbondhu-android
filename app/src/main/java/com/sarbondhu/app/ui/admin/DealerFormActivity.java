@@ -39,7 +39,7 @@ public class DealerFormActivity extends AppCompatActivity {
     private MaterialSwitch activeSwitch;
 
     /** @param dealerId 0 to add a new dealer */
-    public static Intent newIntent(Context context, int dealerId) {
+    public static Intent newIntent(Context context, String dealerId) {
         return new Intent(context, DealerFormActivity.class).putExtra(EXTRA_ID, dealerId);
     }
 
@@ -62,12 +62,12 @@ public class DealerFormActivity extends AppCompatActivity {
         password = findViewById(R.id.password);
         activeSwitch = findViewById(R.id.active_switch);
 
-        int id = getIntent().getIntExtra(EXTRA_ID, 0);
+        String id = getIntent().getStringExtra(EXTRA_ID);
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setTitle(id == 0 ? R.string.add_dealer : R.string.edit_dealer);
+        toolbar.setTitle(id == null ? R.string.add_dealer : R.string.edit_dealer);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> finish());
-        if (id != 0) {
+        if (id != null) {
             // Existing dealers change password only through "reset password".
             findViewById(R.id.password_layout).setVisibility(View.GONE);
             View reset = findViewById(R.id.reset_password_button);

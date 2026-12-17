@@ -19,10 +19,10 @@ public class MockDataStoreTest {
     private static MockData sample() {
         return new MockData(
                 Arrays.asList(
-                        new Fertilizer(3, "a", "", "", "", "", null, 1, "কেজি"),
-                        new Fertilizer(7, "b", "", "", "", "", null, 1, "কেজি")),
-                Collections.singletonList(new Shop(4, "s", "o", "p", "d", "u", "a")),
-                Collections.singletonList(new Stock(4, 3, 10, 1)));
+                        new Fertilizer("3", "a", "", "", "", "", null, 1, "কেজি"),
+                        new Fertilizer("7", "b", "", "", "", "", null, 1, "কেজি")),
+                Collections.singletonList(new Shop("4", "s", "o", "p", "d", "u", "a")),
+                Collections.singletonList(new Stock("4", "3", 10, 1)));
     }
 
     @Test
@@ -65,7 +65,7 @@ public class MockDataStoreTest {
         MockDataStore store = new MockDataStore(MockDataStoreTest::sample);
         store.ensureLoaded();
 
-        store.fertilizers().add(new Fertilizer(9, "c", "", "", "", "", null, 1, "কেজি"));
+        store.fertilizers().add(new Fertilizer("9", "c", "", "", "", "", null, 1, "কেজি"));
         store.stocks().clear();
 
         assertEquals(3, store.fertilizers().size());
@@ -77,8 +77,8 @@ public class MockDataStoreTest {
         MockDataStore store = new MockDataStore(MockDataStoreTest::sample);
         store.ensureLoaded();
 
-        assertEquals(8, store.nextFertilizerId());
-        assertEquals(5, store.nextShopId());
+        assertEquals("8", store.nextFertilizerId());
+        assertEquals("5", store.nextShopId());
     }
 
     @Test

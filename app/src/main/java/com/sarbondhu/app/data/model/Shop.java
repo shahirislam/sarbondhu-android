@@ -3,7 +3,7 @@ package com.sarbondhu.app.data.model;
 /** A fertilizer shop. Each shop is also a dealer account that can log in. */
 public class Shop {
 
-    private int id;
+    private String id;
     private String shopName;
     private String ownerName;
     private String phone;
@@ -17,12 +17,12 @@ public class Shop {
     public Shop() {
     }
 
-    public Shop(int id, String shopName, String ownerName, String phone,
+    public Shop(String id, String shopName, String ownerName, String phone,
                 String district, String upazila, String address) {
         this(id, shopName, ownerName, phone, district, upazila, address, null, null, true);
     }
 
-    public Shop(int id, String shopName, String ownerName, String phone, String district,
+    public Shop(String id, String shopName, String ownerName, String phone, String district,
                 String upazila, String address, String username, String password, boolean active) {
         this.id = id;
         this.shopName = shopName;
@@ -36,7 +36,7 @@ public class Shop {
         this.active = active;
     }
 
-    public int getId() {
+    public String getId() {
         return id;
     }
 
@@ -78,7 +78,7 @@ public class Shop {
         return active == null || active;
     }
 
-    public Shop withId(int newId) {
+    public Shop withId(String newId) {
         return new Shop(newId, shopName, ownerName, phone, district, upazila, address,
                 username, password, isActive());
     }

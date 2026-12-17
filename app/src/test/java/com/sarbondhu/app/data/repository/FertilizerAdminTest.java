@@ -29,7 +29,7 @@ public class FertilizerAdminTest {
     public void addAssignsNextIdAndLogsActivity() throws Exception {
         Fertilizer created = repository.addFertilizer(TestStores.fertilizer(0, "ডিএপি"));
 
-        assertEquals(3, created.getId());
+        assertEquals("3", created.getId());
         assertEquals(3, repository.getAllFertilizers().size());
         assertTrue(store.activities().get(0).getMessage().contains("ডিএপি"));
     }
@@ -38,7 +38,7 @@ public class FertilizerAdminTest {
     public void updateReplacesFertilizer() throws Exception {
         repository.updateFertilizer(TestStores.fertilizer(2, "টিএসপি নতুন"));
 
-        assertEquals("টিএসপি নতুন", repository.getFertilizer(2).getName());
+        assertEquals("টিএসপি নতুন", repository.getFertilizer("2").getName());
     }
 
     @Test
@@ -53,21 +53,21 @@ public class FertilizerAdminTest {
 
     @Test
     public void deleteRemovesFertilizerAndItsStock() throws Exception {
-        repository.deleteFertilizer(1);
+        repository.deleteFertilizer("1");
 
-        assertNull(repository.getFertilizer(1));
+        assertNull(repository.getFertilizer("1"));
         for (Stock stock : store.stocks()) {
-            assertTrue(stock.getFertilizerId() != 1);
+            assertTrue(!"1".equals(stock.getFertilizerId()));
         }
         assertEquals(1, store.stocks().size());
     }
 
     @Test
     public void idOfDeletedNewestFertilizerIsNotReused() throws Exception {
-        repository.deleteFertilizer(2);
+        repository.deleteFertilizer("2");
 
         Fertilizer created = repository.addFertilizer(TestStores.fertilizer(0, "নতুন"));
 
-        assertEquals(3, created.getId());
+        assertEquals("3", created.getId());
     }
 }

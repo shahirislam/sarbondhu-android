@@ -35,7 +35,7 @@ public class FertilizerFormViewModel extends AndroidViewModel {
     private final MutableLiveData<Event<Integer>> done = new MutableLiveData<>();
     private final MutableLiveData<Event<Integer>> failure = new MutableLiveData<>();
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
-    private int fertilizerId;
+    private String fertilizerId;
     private boolean started;
 
     public FertilizerFormViewModel(@NonNull Application application) {
@@ -65,13 +65,13 @@ public class FertilizerFormViewModel extends AndroidViewModel {
     }
 
     /** @param id 0 for a new fertilizer */
-    public void start(int id) {
+    public void start(String id) {
         if (started) {
             return;
         }
         started = true;
         fertilizerId = id;
-        if (id == 0) {
+        if (id == null) {
             return;
         }
         executor.execute(() -> {
@@ -117,7 +117,7 @@ public class FertilizerFormViewModel extends AndroidViewModel {
         saving.setValue(true);
         executor.execute(() -> {
             try {
-                if (fertilizerId == 0) {
+                if (fertilizerId == null) {
                     repository.addFertilizer(fertilizer);
                 } else {
                     repository.updateFertilizer(fertilizer);

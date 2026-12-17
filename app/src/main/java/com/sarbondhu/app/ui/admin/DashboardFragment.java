@@ -74,11 +74,11 @@ public class DashboardFragment extends Fragment {
         LinearLayout lowList = root.findViewById(R.id.low_stock_list);
         lowList.removeAllViews();
         if (data.getLowStock().isEmpty()) {
-            addRow(lowList, new AdminRow(0, getString(R.string.no_low_stock), "", null, 0));
+            addRow(lowList, new AdminRow(null, getString(R.string.no_low_stock), "", null, 0));
         }
         for (LowStockRow row : data.getLowStock()) {
             boolean out = row.getQuantity() <= 0;
-            addRow(lowList, new AdminRow(0, row.getFertilizer().getName(), row.getShop().getShopName(),
+            addRow(lowList, new AdminRow(null, row.getFertilizer().getName(), row.getShop().getShopName(),
                     out ? getString(R.string.stock_out)
                             : getString(R.string.stock_quantity, BanglaNumber.format(row.getQuantity()),
                             row.getFertilizer().getUnit()),
@@ -88,14 +88,14 @@ public class DashboardFragment extends Fragment {
         LinearLayout activityList = root.findViewById(R.id.activity_list);
         activityList.removeAllViews();
         if (data.getRecentActivity().isEmpty()) {
-            addRow(activityList, new AdminRow(0, getString(R.string.no_activity), "", null, 0));
+            addRow(activityList, new AdminRow(null, getString(R.string.no_activity), "", null, 0));
         }
         for (ActivityEntry entry : data.getRecentActivity()) {
             Calendar at = Calendar.getInstance();
             at.setTimeInMillis(entry.getTimestamp());
             String time = BanglaCalendar.getBanglaTime(at.get(Calendar.HOUR_OF_DAY),
                     at.get(Calendar.MINUTE));
-            addRow(activityList, new AdminRow(0, entry.getMessage(), time, null, 0));
+            addRow(activityList, new AdminRow(null, entry.getMessage(), time, null, 0));
         }
     }
 

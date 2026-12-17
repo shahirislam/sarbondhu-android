@@ -1,5 +1,7 @@
 package com.sarbondhu.app.ui.fertilizerdetail;
 
+import java.util.Objects;
+
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -29,7 +31,7 @@ public class ShopStockAdapter extends ListAdapter<ShopStock, ShopStockAdapter.Vi
             new DiffUtil.ItemCallback<ShopStock>() {
                 @Override
                 public boolean areItemsTheSame(@NonNull ShopStock a, @NonNull ShopStock b) {
-                    return a.getShop().getId() == b.getShop().getId();
+                    return Objects.equals(a.getShop().getId(), b.getShop().getId());
                 }
 
                 @Override

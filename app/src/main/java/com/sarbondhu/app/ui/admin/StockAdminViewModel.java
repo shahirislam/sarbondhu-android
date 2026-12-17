@@ -1,5 +1,7 @@
 package com.sarbondhu.app.ui.admin;
 
+import java.util.Objects;
+
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -31,7 +33,7 @@ public class StockAdminViewModel extends AndroidViewModel {
     private final MutableLiveData<List<Shop>> dealerList = new MutableLiveData<>();
     private final MutableLiveData<UiState<List<DealerStockRow>>> rows = new MutableLiveData<>();
     private final MutableLiveData<Event<Integer>> message = new MutableLiveData<>();
-    private volatile int selectedDealerId;
+    private volatile String selectedDealerId;
 
     public StockAdminViewModel(@NonNull Application application) {
         super(application);
@@ -51,7 +53,7 @@ public class StockAdminViewModel extends AndroidViewModel {
         return message;
     }
 
-    public int getSelectedDealerId() {
+    public String getSelectedDealerId() {
         return selectedDealerId;
     }
 
@@ -60,11 +62,11 @@ public class StockAdminViewModel extends AndroidViewModel {
         executor.execute(() -> {
             try {
                 List<Shop> all = dealers.getAllDealers();
-                if (selectedDealerId == 0 && !all.isEmpty()) {
+                if (selectedDealerId == null && !all.isEmpty()) {
                     selectedDealerId = all.get(0).getId();
                 }
                 dealerList.postValue(all);
-                if (selectedDealerId != 0) {
+                if (selectedDealerId != null) {
                     rows.postValue(UiState.success(stock.getDealerStock(selectedDealerId)));
                 }
             } catch (IOException e) {
@@ -73,8 +75,8 @@ public class StockAdminViewModel extends AndroidViewModel {
         });
     }
 
-    public void selectDealer(int dealerId) {
-        if (dealerId == selectedDealerId) {
+    public void selectDealer(String dealerId) {
+        if (Objects.equals(dealerId, selectedDealerId)) {
             return;
         }
         selectedDealerId = dealerId;
@@ -88,13 +90,13 @@ public class StockAdminViewModel extends AndroidViewModel {
         return value == null || value < 0 ? R.string.error_invalid_number : 0;
     }
 
-    public void setStock(int fertilizerId, String quantityText, String priceText) {
+    public void setStock(String fertilizerId, String quantityText, String priceText) {
         double quantity = NumberInput.parse(quantityText);
         double price = NumberInput.parse(priceText);
         run(() -> stock.setStock(selectedDealerId, fertilizerId, quantity, price));
     }
 
-    public void adjustStock(int fertilizerId, String amountText, boolean add) {
+    public void adjustStock(String fertilizerId, String amountText, boolean add) {
         double amount = NumberInput.parse(amountText);
         run(() -> stock.adjustStock(selectedDealerId, fertilizerId, add ? amount : -amount));
     }

@@ -70,7 +70,7 @@ public class ProfileViewModel extends AdminListViewModel<Shop> {
         if (!errors.isEmpty()) {
             return;
         }
-        int dealerId = Session.get().getUserId();
+        String dealerId = Session.get().getUserId();
         saving = true;
         executor.execute(() -> {
             try {

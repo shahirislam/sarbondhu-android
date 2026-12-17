@@ -40,13 +40,13 @@ public class JsonDataSourceTest {
         MockData data = JsonDataSource.parse(stream(json));
 
         Fertilizer f = data.getFertilizers().get(0);
-        assertEquals(1, f.getId());
+        assertEquals("1", f.getId());
         assertEquals("ইউরিয়া", f.getName());
         assertEquals(2, f.getRecommendedCrops().size());
         assertEquals(27.0, f.getUnitPrice(), 0.0001);
         assertEquals("বগুড়া", data.getShops().get(0).getDistrict());
         Stock s = data.getStocks().get(0);
-        assertEquals(5, s.getShopId());
+        assertEquals("5", s.getShopId());
         assertEquals(500.0, s.getQuantity(), 0.0001);
         assertEquals(28.5, s.getSellingPrice(), 0.0001);
     }
@@ -106,12 +106,12 @@ public class JsonDataSourceTest {
         }
         assertEquals(20, data.getWeather().getRainProbability());
 
-        Set<Integer> fertilizerIds = new HashSet<>();
+        Set<String> fertilizerIds = new HashSet<>();
         for (Fertilizer f : data.getFertilizers()) {
             assertTrue("duplicate fertilizer id " + f.getId(), fertilizerIds.add(f.getId()));
             assertFalse(f.getName().isEmpty());
         }
-        Set<Integer> shopIds = new HashSet<>();
+        Set<String> shopIds = new HashSet<>();
         for (Shop s : data.getShops()) {
             assertTrue("duplicate shop id " + s.getId(), shopIds.add(s.getId()));
             assertNotNull(s.getPhone());

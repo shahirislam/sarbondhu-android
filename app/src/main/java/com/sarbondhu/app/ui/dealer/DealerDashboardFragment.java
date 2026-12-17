@@ -65,7 +65,7 @@ public class DealerDashboardFragment extends Fragment {
         LinearLayout stockList = root.findViewById(R.id.stock_list);
         stockList.removeAllViews();
         if (data.getStock().isEmpty()) {
-            addRow(stockList, new AdminRow(0, getString(R.string.no_stock_yet), "", null, 0), null);
+            addRow(stockList, new AdminRow(null, getString(R.string.no_stock_yet), "", null, 0), null);
         }
         for (DealerStockRow row : data.getStock()) {
             String unit = row.getFertilizer().getUnit();
@@ -82,7 +82,7 @@ public class DealerDashboardFragment extends Fragment {
         LinearLayout recent = root.findViewById(R.id.recent_list);
         recent.removeAllViews();
         if (data.getRecentSales().isEmpty()) {
-            addRow(recent, new AdminRow(0, getString(R.string.no_sales_yet), "", null, 0), null);
+            addRow(recent, new AdminRow(null, getString(R.string.no_sales_yet), "", null, 0), null);
         }
         for (Sale sale : data.getRecentSales()) {
             addRow(recent, SaleFormat.row(requireContext(), sale),

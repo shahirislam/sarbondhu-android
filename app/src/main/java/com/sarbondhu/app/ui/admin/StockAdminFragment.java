@@ -1,5 +1,7 @@
 package com.sarbondhu.app.ui.admin;
 
+import java.util.Objects;
+
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -68,7 +70,7 @@ public class StockAdminFragment extends Fragment {
                 String label = shop.isActive() ? shop.getShopName()
                         : shop.getShopName() + " (" + getString(R.string.dealer_inactive) + ")";
                 names.add(label);
-                if (shop.getId() == viewModel.getSelectedDealerId()) {
+                if (Objects.equals(shop.getId(), viewModel.getSelectedDealerId())) {
                     selected = label;
                 }
             }

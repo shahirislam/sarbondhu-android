@@ -33,7 +33,7 @@ public class FertilizerDetailViewModel extends AndroidViewModel {
     }
 
     /** Loads once; later calls (e.g. after rotation) reuse the existing state. */
-    public void load(int fertilizerId) {
+    public void load(String fertilizerId) {
         if (started) {
             return;
         }

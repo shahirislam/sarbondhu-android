@@ -8,7 +8,7 @@ public final class Session {
     private static final Session INSTANCE = new Session();
 
     private Role role;
-    private int userId;
+    private String userId;
     private String displayName = "";
     private String token;
 
@@ -19,11 +19,11 @@ public final class Session {
         return INSTANCE;
     }
 
-    public synchronized void login(Role role, int userId, String displayName) {
+    public synchronized void login(Role role, String userId, String displayName) {
         login(role, userId, displayName, null);
     }
 
-    public synchronized void login(Role role, int userId, String displayName, String token) {
+    public synchronized void login(Role role, String userId, String displayName, String token) {
         this.role = role;
         this.userId = userId;
         this.displayName = displayName;
@@ -32,7 +32,7 @@ public final class Session {
 
     public synchronized void logout() {
         role = null;
-        userId = 0;
+        userId = null;
         displayName = "";
         token = null;
     }
@@ -49,7 +49,7 @@ public final class Session {
         return role == Role.DEALER;
     }
 
-    public synchronized int getUserId() {
+    public synchronized String getUserId() {
         return userId;
     }
 

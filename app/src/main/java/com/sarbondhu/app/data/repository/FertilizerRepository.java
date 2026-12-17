@@ -1,5 +1,7 @@
 package com.sarbondhu.app.data.repository;
 
+import java.util.Objects;
+
 import android.content.Context;
 
 import com.sarbondhu.app.data.model.Fertilizer;
@@ -78,7 +80,7 @@ public class FertilizerRepository {
     }
 
     /** Returns null when no fertilizer has the given id. */
-    public Fertilizer getFertilizer(int id) throws IOException {
+    public Fertilizer getFertilizer(String id) throws IOException {
         synchronized (store) {
             store.ensureLoaded();
             int index = indexOf(id);
@@ -110,7 +112,7 @@ public class FertilizerRepository {
     }
 
     /** Removes the fertilizer and every dealer's stock of it. */
-    public void deleteFertilizer(int id) throws IOException, DataException {
+    public void deleteFertilizer(String id) throws IOException, DataException {
         synchronized (store) {
             store.ensureLoaded();
             int index = indexOf(id);
@@ -118,15 +120,15 @@ public class FertilizerRepository {
                 throw new DataException(DataException.Reason.NOT_FOUND);
             }
             Fertilizer removed = store.fertilizers().remove(index);
-            store.stocks().removeIf(stock -> stock.getFertilizerId() == id);
+            store.stocks().removeIf(stock -> Objects.equals(stock.getFertilizerId(), id));
             ActivityLog.add(store, "সার মুছে ফেলা: " + removed.getName());
         }
     }
 
-    private int indexOf(int id) {
+    private int indexOf(String id) {
         List<Fertilizer> fertilizers = store.fertilizers();
         for (int i = 0; i < fertilizers.size(); i++) {
-            if (fertilizers.get(i).getId() == id) {
+            if (Objects.equals(fertilizers.get(i).getId(), id)) {
                 return i;
             }
         }
@@ -134,11 +136,11 @@ public class FertilizerRepository {
     }
 
     /** Returns null when no fertilizer has the given id. */
-    public FertilizerDetail getFertilizerDetail(int fertilizerId) throws IOException {
+    public FertilizerDetail getFertilizerDetail(String fertilizerId) throws IOException {
         synchronized (store) {
             store.ensureLoaded();
             for (Fertilizer fertilizer : store.fertilizers()) {
-                if (fertilizer.getId() == fertilizerId) {
+                if (Objects.equals(fertilizer.getId(), fertilizerId)) {
                     return new FertilizerDetail(fertilizer, shopStocksFor(fertilizerId));
                 }
             }
@@ -147,8 +149,8 @@ public class FertilizerRepository {
     }
 
     /** Active shops' stock of one fertilizer, most stock first. Caller holds the store lock. */
-    private List<ShopStock> shopStocksFor(int fertilizerId) {
-        Map<Integer, Shop> shopsById = new HashMap<>();
+    private List<ShopStock> shopStocksFor(String fertilizerId) {
+        Map<String, Shop> shopsById = new HashMap<>();
         for (Shop shop : store.shops()) {
             if (shop.isActive()) {
                 shopsById.put(shop.getId(), shop);
@@ -157,7 +159,7 @@ public class FertilizerRepository {
         List<ShopStock> result = new ArrayList<>();
         for (Stock stock : store.stocks()) {
             Shop shop = shopsById.get(stock.getShopId());
-            if (stock.getFertilizerId() == fertilizerId && shop != null) {
+            if (Objects.equals(stock.getFertilizerId(), fertilizerId) && shop != null) {
                 result.add(new ShopStock(shop, stock.getQuantity(), stock.getSellingPrice()));
             }
         }

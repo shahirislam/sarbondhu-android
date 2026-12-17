@@ -24,10 +24,10 @@ public class SessionTest {
 
     @Test
     public void adminLoginAndLogout() {
-        Session.get().login(Role.ADMIN, 1, "অ্যাডমিন");
+        Session.get().login(Role.ADMIN, "1", "অ্যাডমিন");
 
         assertTrue(Session.get().isAdmin());
-        assertEquals(1, Session.get().getUserId());
+        assertEquals("1", Session.get().getUserId());
         assertEquals("অ্যাডমিন", Session.get().getDisplayName());
 
         Session.get().logout();
@@ -36,7 +36,7 @@ public class SessionTest {
 
     @Test
     public void dealerIsNotAdmin() {
-        Session.get().login(Role.DEALER, 10, "দোকান");
+        Session.get().login(Role.DEALER, "10", "দোকান");
 
         assertTrue(Session.get().isLoggedIn());
         assertTrue(Session.get().isDealer());
@@ -45,7 +45,7 @@ public class SessionTest {
 
     @Test
     public void keepsTokenUntilLogout() {
-        Session.get().login(Role.ADMIN, 1, "অ্যাডমিন", "token-1");
+        Session.get().login(Role.ADMIN, "1", "অ্যাডমিন", "token-1");
         assertEquals("token-1", Session.get().getToken());
 
         Session.get().logout();

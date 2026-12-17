@@ -2,7 +2,7 @@ package com.sarbondhu.app.data.model;
 
 public class Admin {
 
-    private int id;
+    private String id;
     private String username;
     private String password;
     private String name;
@@ -10,14 +10,14 @@ public class Admin {
     public Admin() {
     }
 
-    public Admin(int id, String username, String password, String name) {
+    public Admin(String id, String username, String password, String name) {
         this.id = id;
         this.username = username;
         this.password = password;
         this.name = name;
     }
 
-    public int getId() {
+    public String getId() {
         return id;
     }
 

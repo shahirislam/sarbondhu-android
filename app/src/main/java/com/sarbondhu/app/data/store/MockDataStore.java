@@ -1,5 +1,7 @@
 package com.sarbondhu.app.data.store;
 
+import java.util.Objects;
+
 import android.content.Context;
 
 import com.sarbondhu.app.data.model.ActivityEntry;
@@ -79,14 +81,14 @@ public class MockDataStore {
         sales = new ArrayList<>();
         for (Sale sale : data.getSales()) {
             sales.add(resolve(sale));
-            nextSaleId = Math.max(nextSaleId, sale.getId());
+            nextSaleId = Math.max(nextSaleId, numericId(sale.getId()));
             nextInvoiceNumber = Math.max(nextInvoiceNumber, invoiceNumber(sale.getInvoiceNo()));
         }
         for (Fertilizer fertilizer : fertilizers) {
-            nextFertilizerId = Math.max(nextFertilizerId, fertilizer.getId());
+            nextFertilizerId = Math.max(nextFertilizerId, numericId(fertilizer.getId()));
         }
         for (Shop shop : shops) {
-            nextShopId = Math.max(nextShopId, shop.getId());
+            nextShopId = Math.max(nextShopId, numericId(shop.getId()));
         }
         loaded = true;
     }
@@ -116,8 +118,8 @@ public class MockDataStore {
         return sales;
     }
 
-    public int nextSaleId() {
-        return ++nextSaleId;
+    public String nextSaleId() {
+        return String.valueOf(++nextSaleId);
     }
 
     /** Next invoice number, e.g. SB-0013. Never reused. */
@@ -135,13 +137,21 @@ public class MockDataStore {
     }
 
     /** Allocates a fertilizer id; ids are never reused, even after a delete. */
-    public int nextFertilizerId() {
-        return ++nextFertilizerId;
+    public String nextFertilizerId() {
+        return String.valueOf(++nextFertilizerId);
     }
 
     /** Allocates a shop id; ids are never reused. */
-    public int nextShopId() {
-        return ++nextShopId;
+    public String nextShopId() {
+        return String.valueOf(++nextShopId);
+    }
+
+    private static int numericId(String id) {
+        try {
+            return Integer.parseInt(id);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /** Seeded sale → absolute timestamp and item name/unit snapshot. */
@@ -171,9 +181,9 @@ public class MockDataStore {
         return sale.withResolved(timestamp, items);
     }
 
-    private Fertilizer findFertilizer(int id) {
+    private Fertilizer findFertilizer(String id) {
         for (Fertilizer fertilizer : fertilizers) {
-            if (fertilizer.getId() == id) {
+            if (Objects.equals(fertilizer.getId(), id)) {
                 return fertilizer;
             }
         }

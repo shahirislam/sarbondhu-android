@@ -10,9 +10,9 @@ import java.util.List;
  */
 public class Sale {
 
-    private int id;
+    private String id;
     private String invoiceNo;
-    private int shopId;
+    private String shopId;
     private String customerName;
     private String customerPhone;
     private Integer minutesAgo;
@@ -25,7 +25,7 @@ public class Sale {
     }
 
     /** Seed-style sale with a relative date. */
-    public Sale(int id, String invoiceNo, int shopId, String customerName, String customerPhone,
+    public Sale(String id, String invoiceNo, String shopId, String customerName, String customerPhone,
                 int daysAgo, String time, List<SaleItem> items) {
         this.id = id;
         this.invoiceNo = invoiceNo;
@@ -38,7 +38,7 @@ public class Sale {
     }
 
     /** Seed-style sale made a number of minutes before load time (used for "today"). */
-    public static Sale minutesAgo(int id, String invoiceNo, int shopId, String customerName,
+    public static Sale minutesAgo(String id, String invoiceNo, String shopId, String customerName,
                                   String customerPhone, int minutes, List<SaleItem> items) {
         Sale sale = new Sale(id, invoiceNo, shopId, customerName, customerPhone, 0, null, items);
         sale.daysAgo = null;
@@ -47,7 +47,7 @@ public class Sale {
     }
 
     /** A sale made now, with an absolute timestamp. */
-    public static Sale made(int id, String invoiceNo, int shopId, String customerName,
+    public static Sale made(String id, String invoiceNo, String shopId, String customerName,
                             String customerPhone, long timestamp, List<SaleItem> items) {
         Sale sale = new Sale(id, invoiceNo, shopId, customerName, customerPhone, 0, null, items);
         sale.daysAgo = null;
@@ -55,7 +55,7 @@ public class Sale {
         return sale;
     }
 
-    public int getId() {
+    public String getId() {
         return id;
     }
 
@@ -63,7 +63,7 @@ public class Sale {
         return invoiceNo == null ? "" : invoiceNo;
     }
 
-    public int getShopId() {
+    public String getShopId() {
         return shopId;
     }
 

@@ -44,7 +44,7 @@ public class DealerAdminFragment extends Fragment {
         add.setText(R.string.add_dealer);
         add.setVisibility(View.VISIBLE);
         add.extend();
-        add.setOnClickListener(v -> startActivity(DealerFormActivity.newIntent(requireContext(), 0)));
+        add.setOnClickListener(v -> startActivity(DealerFormActivity.newIntent(requireContext(), null)));
 
         viewModel = new ViewModelProvider(this).get(DealerAdminViewModel.class);
         viewModel.getState().observe(getViewLifecycleOwner(), state -> render(view, state));

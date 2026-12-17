@@ -46,7 +46,7 @@ public class FertilizerAdminFragment extends Fragment {
         add.setVisibility(View.VISIBLE);
         add.extend();
         add.setOnClickListener(v ->
-                startActivity(FertilizerFormActivity.newIntent(requireContext(), 0)));
+                startActivity(FertilizerFormActivity.newIntent(requireContext(), null)));
 
         viewModel = new ViewModelProvider(this).get(FertilizerAdminViewModel.class);
         viewModel.getState().observe(getViewLifecycleOwner(), state -> render(view, state));

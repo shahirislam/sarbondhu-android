@@ -6,7 +6,7 @@ package com.sarbondhu.app.data.model;
  */
 public class SaleItem {
 
-    private int fertilizerId;
+    private String fertilizerId;
     private double quantity;
     private double unitPrice;
     private String fertilizerName;
@@ -15,11 +15,11 @@ public class SaleItem {
     public SaleItem() {
     }
 
-    public SaleItem(int fertilizerId, double quantity, double unitPrice) {
+    public SaleItem(String fertilizerId, double quantity, double unitPrice) {
         this(fertilizerId, quantity, unitPrice, null, null);
     }
 
-    public SaleItem(int fertilizerId, double quantity, double unitPrice,
+    public SaleItem(String fertilizerId, double quantity, double unitPrice,
                     String fertilizerName, String unit) {
         this.fertilizerId = fertilizerId;
         this.quantity = quantity;
@@ -28,7 +28,7 @@ public class SaleItem {
         this.unit = unit;
     }
 
-    public int getFertilizerId() {
+    public String getFertilizerId() {
         return fertilizerId;
     }
 

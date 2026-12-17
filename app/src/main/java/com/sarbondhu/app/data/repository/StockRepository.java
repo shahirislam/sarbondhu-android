@@ -1,5 +1,7 @@
 package com.sarbondhu.app.data.repository;
 
+import java.util.Objects;
+
 import android.content.Context;
 
 import com.sarbondhu.app.data.model.DealerStockRow;
@@ -39,7 +41,7 @@ public class StockRepository {
     }
 
     /** Every fertilizer, in catalogue order, with this dealer's quantity and price. */
-    public List<DealerStockRow> getDealerStock(int shopId) throws IOException {
+    public List<DealerStockRow> getDealerStock(String shopId) throws IOException {
         synchronized (store) {
             store.ensureLoaded();
             List<DealerStockRow> rows = new ArrayList<>();
@@ -53,7 +55,7 @@ public class StockRepository {
         }
     }
 
-    public void setStock(int shopId, int fertilizerId, double quantity, double sellingPrice)
+    public void setStock(String shopId, String fertilizerId, double quantity, double sellingPrice)
             throws IOException, DataException {
         if (!Double.isFinite(quantity) || !Double.isFinite(sellingPrice) || sellingPrice < 0) {
             throw new DataException(DataException.Reason.INVALID_AMOUNT);
@@ -72,7 +74,7 @@ public class StockRepository {
     }
 
     /** Adds (positive delta) or removes (negative delta) stock. */
-    public void adjustStock(int shopId, int fertilizerId, double delta)
+    public void adjustStock(String shopId, String fertilizerId, double delta)
             throws IOException, DataException {
         synchronized (store) {
             store.ensureLoaded();
@@ -130,8 +132,8 @@ public class StockRepository {
         List<Stock> stocks = store.stocks();
         for (int i = 0; i < stocks.size(); i++) {
             Stock stock = stocks.get(i);
-            if (stock.getShopId() == replacement.getShopId()
-                    && stock.getFertilizerId() == replacement.getFertilizerId()) {
+            if (Objects.equals(stock.getShopId(), replacement.getShopId())
+                    && Objects.equals(stock.getFertilizerId(), replacement.getFertilizerId())) {
                 stocks.set(i, replacement);
                 return;
             }
@@ -139,34 +141,34 @@ public class StockRepository {
         stocks.add(replacement);
     }
 
-    private Stock findStock(int shopId, int fertilizerId) {
+    private Stock findStock(String shopId, String fertilizerId) {
         for (Stock stock : store.stocks()) {
-            if (stock.getShopId() == shopId && stock.getFertilizerId() == fertilizerId) {
+            if (Objects.equals(stock.getShopId(), shopId) && Objects.equals(stock.getFertilizerId(), fertilizerId)) {
                 return stock;
             }
         }
         return null;
     }
 
-    private Shop findShop(int id) {
+    private Shop findShop(String id) {
         for (Shop shop : store.shops()) {
-            if (shop.getId() == id) {
+            if (Objects.equals(shop.getId(), id)) {
                 return shop;
             }
         }
         return null;
     }
 
-    private Fertilizer findFertilizer(int id) {
+    private Fertilizer findFertilizer(String id) {
         for (Fertilizer fertilizer : store.fertilizers()) {
-            if (fertilizer.getId() == id) {
+            if (Objects.equals(fertilizer.getId(), id)) {
                 return fertilizer;
             }
         }
         return null;
     }
 
-    private Shop requireShop(int id) throws DataException {
+    private Shop requireShop(String id) throws DataException {
         Shop shop = findShop(id);
         if (shop == null) {
             throw new DataException(DataException.Reason.NOT_FOUND);
@@ -174,7 +176,7 @@ public class StockRepository {
         return shop;
     }
 
-    private Fertilizer requireFertilizer(int id) throws DataException {
+    private Fertilizer requireFertilizer(String id) throws DataException {
         Fertilizer fertilizer = findFertilizer(id);
         if (fertilizer == null) {
             throw new DataException(DataException.Reason.NOT_FOUND);

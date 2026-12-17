@@ -3,26 +3,26 @@ package com.sarbondhu.app.data.model;
 /** How much of one fertilizer one shop has. */
 public class Stock {
 
-    private int shopId;
-    private int fertilizerId;
+    private String shopId;
+    private String fertilizerId;
     private double quantity;
     private double sellingPrice;
 
     public Stock() {
     }
 
-    public Stock(int shopId, int fertilizerId, double quantity, double sellingPrice) {
+    public Stock(String shopId, String fertilizerId, double quantity, double sellingPrice) {
         this.shopId = shopId;
         this.fertilizerId = fertilizerId;
         this.quantity = quantity;
         this.sellingPrice = sellingPrice;
     }
 
-    public int getShopId() {
+    public String getShopId() {
         return shopId;
     }
 
-    public int getFertilizerId() {
+    public String getFertilizerId() {
         return fertilizerId;
     }
 

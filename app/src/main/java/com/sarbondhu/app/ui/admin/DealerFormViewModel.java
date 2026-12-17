@@ -35,7 +35,7 @@ public class DealerFormViewModel extends AndroidViewModel {
     /** Message to show while staying on the screen. */
     private final MutableLiveData<Event<Integer>> message = new MutableLiveData<>();
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
-    private int dealerId;
+    private String dealerId;
     private boolean started;
 
     public DealerFormViewModel(@NonNull Application application) {
@@ -65,13 +65,13 @@ public class DealerFormViewModel extends AndroidViewModel {
     }
 
     /** @param id 0 for a new dealer */
-    public void start(int id) {
+    public void start(String id) {
         if (started) {
             return;
         }
         started = true;
         dealerId = id;
-        if (id == 0) {
+        if (id == null) {
             return;
         }
         executor.execute(() -> {
@@ -101,7 +101,7 @@ public class DealerFormViewModel extends AndroidViewModel {
         require(errors, Field.DISTRICT, district);
         require(errors, Field.UPAZILA, upazila);
         require(errors, Field.USERNAME, username);
-        if (dealerId == 0 && password.length() < MIN_PASSWORD_LENGTH) {
+        if (dealerId == null && password.length() < MIN_PASSWORD_LENGTH) {
             errors.put(Field.PASSWORD, R.string.error_password_short);
         }
         fieldErrors.setValue(errors);
@@ -114,8 +114,8 @@ public class DealerFormViewModel extends AndroidViewModel {
         saving.setValue(true);
         executor.execute(() -> {
             try {
-                int id = dealerId;
-                if (id == 0) {
+                String id = dealerId;
+                if (id == null) {
                     id = repository.addDealer(shop).getId();
                 } else {
                     repository.updateDealer(shop);

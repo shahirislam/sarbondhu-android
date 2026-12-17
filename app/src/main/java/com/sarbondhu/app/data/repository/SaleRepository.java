@@ -1,5 +1,7 @@
 package com.sarbondhu.app.data.repository;
 
+import java.util.Objects;
+
 import android.content.Context;
 
 import com.sarbondhu.app.data.model.CartLine;
@@ -52,12 +54,12 @@ public class SaleRepository {
         return instance;
     }
 
-    public Sale createSale(int shopId, String customerName, String customerPhone, List<CartLine> lines)
+    public Sale createSale(String shopId, String customerName, String customerPhone, List<CartLine> lines)
             throws IOException, DataException {
         if (lines.isEmpty()) {
             throw new DataException(DataException.Reason.EMPTY_CART);
         }
-        Map<Integer, Double> wanted = new LinkedHashMap<>();
+        Map<String, Double> wanted = new LinkedHashMap<>();
         for (CartLine line : lines) {
             double quantity = line.getQuantity();
             if (!(quantity > 0) || Double.isInfinite(quantity)) {
@@ -79,7 +81,7 @@ public class SaleRepository {
 
             // Check every line before changing anything.
             List<SaleItem> items = new ArrayList<>();
-            for (Map.Entry<Integer, Double> entry : wanted.entrySet()) {
+            for (Map.Entry<String, Double> entry : wanted.entrySet()) {
                 Fertilizer fertilizer = findFertilizer(entry.getKey());
                 if (fertilizer == null) {
                     throw new DataException(DataException.Reason.NOT_FOUND);
@@ -107,12 +109,12 @@ public class SaleRepository {
     }
 
     /** This dealer's sales, newest first. */
-    public List<Sale> getSales(int shopId) throws IOException {
+    public List<Sale> getSales(String shopId) throws IOException {
         synchronized (store) {
             store.ensureLoaded();
             List<Sale> result = new ArrayList<>();
             for (Sale sale : store.sales()) {
-                if (sale.getShopId() == shopId) {
+                if (Objects.equals(sale.getShopId(), shopId)) {
                     result.add(sale);
                 }
             }
@@ -121,7 +123,7 @@ public class SaleRepository {
         }
     }
 
-    public DealerDashboard getDealerDashboard(int shopId) throws IOException {
+    public DealerDashboard getDealerDashboard(String shopId) throws IOException {
         synchronized (store) {
             List<Sale> sales = getSales(shopId);
             Calendar now = Calendar.getInstance();
@@ -181,27 +183,27 @@ public class SaleRepository {
         stocks.set(stocks.indexOf(old), replacement);
     }
 
-    private Stock findStock(int shopId, int fertilizerId) {
+    private Stock findStock(String shopId, String fertilizerId) {
         for (Stock s : store.stocks()) {
-            if (s.getShopId() == shopId && s.getFertilizerId() == fertilizerId) {
+            if (Objects.equals(s.getShopId(), shopId) && Objects.equals(s.getFertilizerId(), fertilizerId)) {
                 return s;
             }
         }
         return null;
     }
 
-    private Shop findShop(int id) {
+    private Shop findShop(String id) {
         for (Shop shop : store.shops()) {
-            if (shop.getId() == id) {
+            if (Objects.equals(shop.getId(), id)) {
                 return shop;
             }
         }
         return null;
     }
 
-    private Fertilizer findFertilizer(int id) {
+    private Fertilizer findFertilizer(String id) {
         for (Fertilizer fertilizer : store.fertilizers()) {
-            if (fertilizer.getId() == id) {
+            if (Objects.equals(fertilizer.getId(), id)) {
                 return fertilizer;
             }
         }

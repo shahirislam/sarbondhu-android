@@ -5,7 +5,7 @@ import java.util.List;
 
 public class Fertilizer {
 
-    private int id;
+    private String id;
     private String name;
     private String category;
     private String npkRatio;
@@ -18,7 +18,7 @@ public class Fertilizer {
     public Fertilizer() {
     }
 
-    public Fertilizer(int id, String name, String category, String npkRatio, String description,
+    public Fertilizer(String id, String name, String category, String npkRatio, String description,
                       String usage, List<String> recommendedCrops, double unitPrice, String unit) {
         this.id = id;
         this.name = name;
@@ -31,7 +31,7 @@ public class Fertilizer {
         this.unit = unit;
     }
 
-    public int getId() {
+    public String getId() {
         return id;
     }
 
@@ -67,7 +67,7 @@ public class Fertilizer {
         return orEmpty(unit);
     }
 
-    public Fertilizer withId(int newId) {
+    public Fertilizer withId(String newId) {
         return new Fertilizer(newId, name, category, npkRatio, description, usage,
                 recommendedCrops, unitPrice, unit);
     }

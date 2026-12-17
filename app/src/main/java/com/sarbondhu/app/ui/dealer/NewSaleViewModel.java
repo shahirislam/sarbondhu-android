@@ -1,5 +1,7 @@
 package com.sarbondhu.app.ui.dealer;
 
+import java.util.Objects;
+
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -109,7 +111,7 @@ public class NewSaleViewModel extends AndroidViewModel {
         List<CartEntry> next = new ArrayList<>();
         double alreadyInCart = 0;
         for (CartEntry entry : currentCart()) {
-            if (entry.row.getFertilizer().getId() == row.getFertilizer().getId()) {
+            if (Objects.equals(entry.row.getFertilizer().getId(), row.getFertilizer().getId())) {
                 alreadyInCart += entry.quantity;
             } else {
                 next.add(entry);
@@ -124,10 +126,10 @@ public class NewSaleViewModel extends AndroidViewModel {
         return 0;
     }
 
-    public void removeFromCart(int fertilizerId) {
+    public void removeFromCart(String fertilizerId) {
         List<CartEntry> next = new ArrayList<>();
         for (CartEntry entry : currentCart()) {
-            if (entry.row.getFertilizer().getId() != fertilizerId) {
+            if (!Objects.equals(entry.row.getFertilizer().getId(), fertilizerId)) {
                 next.add(entry);
             }
         }
@@ -155,7 +157,7 @@ public class NewSaleViewModel extends AndroidViewModel {
             return;
         }
         saving.setValue(true);
-        int dealerId = Session.get().getUserId();
+        String dealerId = Session.get().getUserId();
         executor.execute(() -> {
             try {
                 Sale sale = sales.createSale(dealerId, customerName, customerPhone, lines);

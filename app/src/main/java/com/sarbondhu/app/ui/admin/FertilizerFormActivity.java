@@ -34,7 +34,7 @@ public class FertilizerFormActivity extends AppCompatActivity {
     private EditText crops;
 
     /** @param fertilizerId 0 to add a new fertilizer */
-    public static Intent newIntent(Context context, int fertilizerId) {
+    public static Intent newIntent(Context context, String fertilizerId) {
         return new Intent(context, FertilizerFormActivity.class).putExtra(EXTRA_ID, fertilizerId);
     }
 
@@ -56,19 +56,19 @@ public class FertilizerFormActivity extends AppCompatActivity {
         usage = findViewById(R.id.usage);
         crops = findViewById(R.id.crops);
 
-        int id = getIntent().getIntExtra(EXTRA_ID, 0);
+        String id = getIntent().getStringExtra(EXTRA_ID);
         MaterialToolbar toolbar = findViewById(R.id.toolbar);
-        toolbar.setTitle(id == 0 ? R.string.add_fertilizer : R.string.edit_fertilizer);
+        toolbar.setTitle(id == null ? R.string.add_fertilizer : R.string.edit_fertilizer);
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> finish());
-        if (id != 0) {
+        if (id != null) {
             toolbar.inflateMenu(R.menu.form_delete);
             toolbar.setOnMenuItemClickListener(item -> {
                 confirmDelete();
                 return true;
             });
         }
-        if (savedInstanceState == null && id == 0) {
+        if (savedInstanceState == null && id == null) {
             unit.setText(R.string.default_unit);
         }
 

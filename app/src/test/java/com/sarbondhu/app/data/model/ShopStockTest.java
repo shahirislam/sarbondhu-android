@@ -7,7 +7,7 @@ import org.junit.Test;
 public class ShopStockTest {
 
     private static ShopStock withQuantity(double quantity) {
-        return new ShopStock(new Shop(1, "s", "o", "017", "d", "u", "a"), quantity, 20.0);
+        return new ShopStock(new Shop("1", "s", "o", "017", "d", "u", "a"), quantity, 20.0);
     }
 
     @Test

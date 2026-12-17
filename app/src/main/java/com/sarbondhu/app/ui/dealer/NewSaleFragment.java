@@ -85,7 +85,7 @@ public class NewSaleFragment extends Fragment {
         LinearLayout list = root.findViewById(R.id.available_list);
         list.removeAllViews();
         if (state.getData().isEmpty()) {
-            addRow(list, new AdminRow(0, getString(R.string.no_sellable_stock), "", null, 0), null);
+            addRow(list, new AdminRow(null, getString(R.string.no_sellable_stock), "", null, 0), null);
         }
         for (DealerStockRow row : state.getData()) {
             Fertilizer fertilizer = row.getFertilizer();
@@ -101,7 +101,7 @@ public class NewSaleFragment extends Fragment {
         LinearLayout list = root.findViewById(R.id.cart_list);
         list.removeAllViews();
         if (cart.isEmpty()) {
-            addRow(list, new AdminRow(0, getString(R.string.cart_empty), "", null, 0), null);
+            addRow(list, new AdminRow(null, getString(R.string.cart_empty), "", null, 0), null);
         }
         for (NewSaleViewModel.CartEntry entry : cart) {
             Fertilizer fertilizer = entry.row.getFertilizer();
@@ -143,7 +143,7 @@ public class NewSaleFragment extends Fragment {
         dialog.show();
     }
 
-    private void confirmRemove(int fertilizerId, String name) {
+    private void confirmRemove(String fertilizerId, String name) {
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(name)
                 .setMessage(R.string.remove_from_cart)

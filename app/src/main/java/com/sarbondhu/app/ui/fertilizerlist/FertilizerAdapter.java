@@ -1,5 +1,7 @@
 package com.sarbondhu.app.ui.fertilizerlist;
 
+import java.util.Objects;
+
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,7 +25,7 @@ public class FertilizerAdapter extends ListAdapter<FertilizerItem, FertilizerAda
             new DiffUtil.ItemCallback<FertilizerItem>() {
                 @Override
                 public boolean areItemsTheSame(@NonNull FertilizerItem a, @NonNull FertilizerItem b) {
-                    return a.getFertilizer().getId() == b.getFertilizer().getId();
+                    return Objects.equals(a.getFertilizer().getId(), b.getFertilizer().getId());
                 }
 
                 @Override

@@ -1,5 +1,7 @@
 package com.sarbondhu.app.data.repository;
 
+import java.util.Objects;
+
 import android.content.Context;
 
 import com.sarbondhu.app.data.model.Admin;
@@ -40,7 +42,7 @@ public class DealerRepository {
     }
 
     /** Returns null when no dealer has the id. */
-    public Shop getDealer(int id) throws IOException {
+    public Shop getDealer(String id) throws IOException {
         synchronized (store) {
             store.ensureLoaded();
             int index = indexOf(id);
@@ -51,7 +53,7 @@ public class DealerRepository {
     public Shop addDealer(Shop draft) throws IOException, DataException {
         synchronized (store) {
             store.ensureLoaded();
-            requireFreeUsername(draft.getUsername(), -1);
+            requireFreeUsername(draft.getUsername(), null);
             Shop created = draft.withId(store.nextShopId()).withActive(true);
             store.shops().add(created);
             ActivityLog.add(store, "নতুন ডিলার যোগ: " + created.getShopName());
@@ -72,7 +74,7 @@ public class DealerRepository {
         }
     }
 
-    public void setActive(int id, boolean active) throws IOException, DataException {
+    public void setActive(String id, boolean active) throws IOException, DataException {
         synchronized (store) {
             store.ensureLoaded();
             int index = requireIndex(id);
@@ -83,7 +85,7 @@ public class DealerRepository {
         }
     }
 
-    public void resetPassword(int id, String newPassword) throws IOException, DataException {
+    public void resetPassword(String id, String newPassword) throws IOException, DataException {
         synchronized (store) {
             store.ensureLoaded();
             int index = requireIndex(id);
@@ -94,7 +96,7 @@ public class DealerRepository {
     }
 
     /** Dealer changes their own password; the current one must match. */
-    public void changePassword(int id, String currentPassword, String newPassword)
+    public void changePassword(String id, String currentPassword, String newPassword)
             throws IOException, DataException {
         synchronized (store) {
             store.ensureLoaded();
@@ -108,7 +110,7 @@ public class DealerRepository {
         }
     }
 
-    private void requireFreeUsername(String username, int ownId) throws DataException {
+    private void requireFreeUsername(String username, String ownId) throws DataException {
         String wanted = AuthRepository.normalise(username);
         for (Admin admin : store.admins()) {
             if (AuthRepository.normalise(admin.getUsername()).equals(wanted)) {
@@ -116,13 +118,13 @@ public class DealerRepository {
             }
         }
         for (Shop shop : store.shops()) {
-            if (shop.getId() != ownId && AuthRepository.normalise(shop.getUsername()).equals(wanted)) {
+            if (!Objects.equals(shop.getId(), ownId) && AuthRepository.normalise(shop.getUsername()).equals(wanted)) {
                 throw new DataException(DataException.Reason.USERNAME_TAKEN);
             }
         }
     }
 
-    private int requireIndex(int id) throws DataException {
+    private int requireIndex(String id) throws DataException {
         int index = indexOf(id);
         if (index < 0) {
             throw new DataException(DataException.Reason.NOT_FOUND);
@@ -130,10 +132,10 @@ public class DealerRepository {
         return index;
     }
 
-    private int indexOf(int id) {
+    private int indexOf(String id) {
         List<Shop> shops = store.shops();
         for (int i = 0; i < shops.size(); i++) {
-            if (shops.get(i).getId() == id) {
+            if (Objects.equals(shops.get(i).getId(), id)) {
                 return i;
             }
         }

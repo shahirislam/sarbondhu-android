@@ -58,7 +58,7 @@ public class ApiClientTest {
 
     @Test
     public void sendsBearerTokenWhenLoggedIn() throws Exception {
-        Session.get().login(Role.DEALER, 1, "দোকান", "abc.def");
+        Session.get().login(Role.DEALER, "1", "দোকান", "abc.def");
         server.enqueue(json(200, "{\"success\":true,\"data\":{}}"));
 
         client.get("dealer/dashboard");

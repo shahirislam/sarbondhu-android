@@ -30,8 +30,8 @@ public class DealerRepositoryTest {
     public void addAssignsNextIdAndIsActive() throws Exception {
         Shop created = dealers.addDealer(TestStores.dealer(0, "newdealer", true));
 
-        assertEquals(21, created.getId());
-        assertTrue(dealers.getDealer(21).isActive());
+        assertEquals("21", created.getId());
+        assertTrue(dealers.getDealer("21").isActive());
         assertEquals(3, dealers.getAllDealers().size());
     }
 
@@ -49,25 +49,25 @@ public class DealerRepositoryTest {
 
     @Test
     public void updateKeepsPasswordAndAllowsOwnUsername() throws Exception {
-        dealers.resetPassword(10, "secret");
-        Shop edited = new Shop(10, "নতুন নাম", "মালিক", "0171", "জেলা", "উপজেলা", "ঠিকানা",
+        dealers.resetPassword("10", "secret");
+        Shop edited = new Shop("10", "নতুন নাম", "মালিক", "0171", "জেলা", "উপজেলা", "ঠিকানা",
                 "dealer10", "", true);
 
         dealers.updateDealer(edited);
 
-        assertEquals("নতুন নাম", dealers.getDealer(10).getShopName());
-        assertEquals("secret", dealers.getDealer(10).getPassword());
+        assertEquals("নতুন নাম", dealers.getDealer("10").getShopName());
+        assertEquals("secret", dealers.getDealer("10").getPassword());
     }
 
     @Test
     public void deactivatedDealerCannotLogInAndReactivatedCan() throws Exception {
         AuthRepository auth = new AuthRepository(store);
 
-        dealers.setActive(10, false);
-        assertFalse(dealers.getDealer(10).isActive());
+        dealers.setActive("10", false);
+        assertFalse(dealers.getDealer("10").isActive());
         assertEquals(LoginResult.INACTIVE, auth.login(Role.DEALER, "dealer10", "dealer123").getResult());
 
-        dealers.setActive(10, true);
+        dealers.setActive("10", true);
         assertEquals(LoginResult.SUCCESS, auth.login(Role.DEALER, "dealer10", "dealer123").getResult());
     }
 
@@ -75,7 +75,7 @@ public class DealerRepositoryTest {
     public void resetPasswordChangesLogin() throws Exception {
         AuthRepository auth = new AuthRepository(store);
 
-        dealers.resetPassword(10, "newpass");
+        dealers.resetPassword("10", "newpass");
 
         assertEquals(LoginResult.WRONG_CREDENTIALS, auth.login(Role.DEALER, "dealer10", "dealer123").getResult());
         assertEquals(LoginResult.SUCCESS, auth.login(Role.DEALER, "dealer10", "newpass").getResult());
@@ -86,15 +86,15 @@ public class DealerRepositoryTest {
         AuthRepository auth = new AuthRepository(store);
 
         assertReason(DataException.Reason.WRONG_PASSWORD,
-                () -> dealers.changePassword(10, "nope", "newpass1"));
-        dealers.changePassword(10, "dealer123", "newpass1");
+                () -> dealers.changePassword("10", "nope", "newpass1"));
+        dealers.changePassword("10", "dealer123", "newpass1");
 
         assertEquals(LoginResult.SUCCESS, auth.login(Role.DEALER, "dealer10", "newpass1").getResult());
     }
 
     @Test
     public void unknownDealerIsNotFound() throws IOException {
-        assertReason(DataException.Reason.NOT_FOUND, () -> dealers.setActive(99, false));
+        assertReason(DataException.Reason.NOT_FOUND, () -> dealers.setActive("99", false));
     }
 
     private interface Action {

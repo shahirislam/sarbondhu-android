@@ -27,12 +27,12 @@ import java.util.List;
 public class FertilizerRepositoryTest {
 
     private static Fertilizer fertilizer(int id) {
-        return new Fertilizer(id, "সার " + id, "c", "n", "d", "u",
+        return new Fertilizer(String.valueOf(id), "সার " + id, "c", "n", "d", "u",
                 Collections.emptyList(), 10.0, "কেজি");
     }
 
     private static Shop shop(int id) {
-        return new Shop(id, "দোকান " + id, "o", "017", "জেলা", "উপজেলা", "ঠিকানা");
+        return new Shop(String.valueOf(id), "দোকান " + id, "o", "017", "জেলা", "উপজেলা", "ঠিকানা");
     }
 
     private static MockData sampleData() {
@@ -40,11 +40,11 @@ public class FertilizerRepositoryTest {
                 Arrays.asList(fertilizer(1), fertilizer(2), fertilizer(3)),
                 Arrays.asList(shop(10), shop(20), shop(30)),
                 Arrays.asList(
-                        new Stock(10, 1, 100.0, 27.0),
-                        new Stock(20, 1, 0.0, 27.0),
-                        new Stock(30, 1, 400.0, 28.0),
-                        new Stock(99, 1, 999.0, 27.0),   // unknown shop → skipped
-                        new Stock(10, 2, 0.0, 20.0)));   // fertilizer 2 only out of stock
+                        new Stock("10", "1", 100.0, 27.0),
+                        new Stock("20", "1", 0.0, 27.0),
+                        new Stock("30", "1", 400.0, 28.0),
+                        new Stock("99", "1", 999.0, 27.0),   // unknown shop → skipped
+                        new Stock("10", "2", 0.0, 20.0)));   // fertilizer 2 only out of stock
     }
 
     private static FertilizerRepository repo(MockData data) {
@@ -56,7 +56,7 @@ public class FertilizerRepositoryTest {
         List<FertilizerItem> items = repo(sampleData()).getFertilizerItems();
 
         assertEquals(3, items.size());
-        assertEquals(1, items.get(0).getFertilizer().getId());
+        assertEquals("1", items.get(0).getFertilizer().getId());
         assertEquals(2, items.get(0).getShopCount());
         assertEquals(0, items.get(1).getShopCount());
         assertEquals(0, items.get(2).getShopCount());
@@ -64,13 +64,13 @@ public class FertilizerRepositoryTest {
 
     @Test
     public void detail_shopsSortedByQuantityDescending_unknownShopSkipped() throws IOException {
-        FertilizerDetail detail = repo(sampleData()).getFertilizerDetail(1);
+        FertilizerDetail detail = repo(sampleData()).getFertilizerDetail("1");
 
         List<ShopStock> stocks = detail.getShopStocks();
         assertEquals(3, stocks.size());
-        assertEquals(30, stocks.get(0).getShop().getId());
-        assertEquals(10, stocks.get(1).getShop().getId());
-        assertEquals(20, stocks.get(2).getShop().getId());
+        assertEquals("30", stocks.get(0).getShop().getId());
+        assertEquals("10", stocks.get(1).getShop().getId());
+        assertEquals("20", stocks.get(2).getShop().getId());
         assertTrue(stocks.get(0).isInStock());
         assertFalse(stocks.get(2).isInStock());
         assertEquals(28.0, stocks.get(0).getSellingPrice(), 0.0001);
@@ -78,31 +78,31 @@ public class FertilizerRepositoryTest {
 
     @Test
     public void detail_fertilizerWithoutStockRowsHasEmptyList() throws IOException {
-        FertilizerDetail detail = repo(sampleData()).getFertilizerDetail(3);
+        FertilizerDetail detail = repo(sampleData()).getFertilizerDetail("3");
 
-        assertEquals(3, detail.getFertilizer().getId());
+        assertEquals("3", detail.getFertilizer().getId());
         assertTrue(detail.getShopStocks().isEmpty());
     }
 
     @Test
     public void inactiveDealersAreHiddenFromFarmers() throws IOException {
-        Shop inactive = new Shop(30, "দোকান 30", "o", "017", "জেলা", "উপজেলা", "ঠিকানা",
+        Shop inactive = new Shop("30", "দোকান 30", "o", "017", "জেলা", "উপজেলা", "ঠিকানা",
                 "dealer30", "pw", false);
         MockData data = new MockData(
                 Collections.singletonList(fertilizer(1)),
                 Arrays.asList(shop(10), inactive),
-                Arrays.asList(new Stock(10, 1, 100.0, 27.0), new Stock(30, 1, 400.0, 28.0)));
+                Arrays.asList(new Stock("10", "1", 100.0, 27.0), new Stock("30", "1", 400.0, 28.0)));
         FertilizerRepository repository = repo(data);
 
         assertEquals(1, repository.getFertilizerItems().get(0).getShopCount());
-        List<ShopStock> stocks = repository.getFertilizerDetail(1).getShopStocks();
+        List<ShopStock> stocks = repository.getFertilizerDetail("1").getShopStocks();
         assertEquals(1, stocks.size());
-        assertEquals(10, stocks.get(0).getShop().getId());
+        assertEquals("10", stocks.get(0).getShop().getId());
     }
 
     @Test
     public void detail_unknownIdReturnsNull() throws IOException {
-        assertNull(repo(sampleData()).getFertilizerDetail(42));
+        assertNull(repo(sampleData()).getFertilizerDetail("42"));
     }
 
     @Test
@@ -110,7 +110,7 @@ public class FertilizerRepositoryTest {
         MockData data = new MockData(
                 Collections.singletonList(fertilizer(1)),
                 Collections.singletonList(shop(10)),
-                Collections.singletonList(new Stock(10, 1, 5.0, 27.0)),
+                Collections.singletonList(new Stock("10", "1", 5.0, 27.0)),
                 new Weather("ঢাকা", 35));
 
         HomeData home = repo(data).getHomeData();
@@ -129,7 +129,7 @@ public class FertilizerRepositoryTest {
         });
 
         repository.getHomeData();
-        repository.getFertilizerDetail(1);
+        repository.getFertilizerDetail("1");
 
         assertEquals(1, calls[0]);
     }

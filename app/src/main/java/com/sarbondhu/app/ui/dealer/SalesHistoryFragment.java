@@ -1,5 +1,7 @@
 package com.sarbondhu.app.ui.dealer;
 
+import java.util.Objects;
+
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -42,7 +44,7 @@ public class SalesHistoryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         AdminRowAdapter adapter = new AdminRowAdapter(id -> {
             for (Sale sale : shown) {
-                if (sale.getId() == id) {
+                if (Objects.equals(sale.getId(), id)) {
                     SaleFormat.showInvoice(requireContext(), sale);
                 }
             }

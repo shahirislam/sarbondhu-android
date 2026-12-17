@@ -14,7 +14,7 @@ public class DashboardRepositoryTest {
     @Test
     public void summarisesStore() throws Exception {
         MockDataStore store = TestStores.store();
-        new StockRepository(store).adjustStock(10, 1, 10);
+        new StockRepository(store).adjustStock("10", "1", 10);
 
         DashboardData dashboard = new DashboardRepository(store).getDashboard();
 
