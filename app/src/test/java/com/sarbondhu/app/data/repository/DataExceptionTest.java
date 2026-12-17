@@ -30,4 +30,21 @@ public class DataExceptionTest {
         assertEquals(Reason.DEALER_INACTIVE, map(403, "Account is deactivated"));
         assertEquals(Reason.INVALID_AMOUNT, map(400, "Validation failed", "quantity"));
     }
+
+    @Test
+    public void serverTroubleIsNotABadNumber() {
+        assertEquals(Reason.SERVER, map(500, "Internal server error"));
+        assertEquals(Reason.SERVER, map(503, "Unavailable"));
+        assertEquals(Reason.SERVER, map(429, "Too many requests"));
+        assertEquals(Reason.SERVER, map(409, "Stock changed at the same time, please retry"));
+    }
+
+    @Test
+    public void otherFieldErrorsAreInvalidInput() {
+        assertEquals(Reason.INVALID_INPUT, map(400, "Validation failed", "shopAddress"));
+        assertEquals(Reason.INVALID_INPUT, map(400, "Validation failed", "name"));
+        assertEquals(Reason.INVALID_INPUT, map(400, "Something odd"));
+        assertEquals(Reason.INVALID_AMOUNT, map(400, "Validation failed", "sellingPrice"));
+        assertEquals(Reason.INVALID_AMOUNT, map(400, "Validation failed", "items[0].quantity"));
+    }
 }

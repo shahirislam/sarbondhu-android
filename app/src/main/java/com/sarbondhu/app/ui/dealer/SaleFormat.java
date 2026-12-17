@@ -33,8 +33,13 @@ final class SaleFormat {
                 ? context.getString(R.string.walk_in_customer) : sale.getCustomerName();
     }
 
+    /** Sales recorded before invoices existed have no number. */
+    static String number(Context context, Sale sale) {
+        return sale.getInvoiceNo().isEmpty() ? context.getString(R.string.invoice_none) : sale.getInvoiceNo();
+    }
+
     static AdminRow row(Context context, Sale sale) {
-        return new AdminRow(sale.getId(), sale.getInvoiceNo() + " · " + customer(context, sale),
+        return new AdminRow(sale.getId(), number(context, sale) + " · " + customer(context, sale),
                 dateTime(sale.getTimestamp()),
                 context.getString(R.string.money, BanglaNumber.format(sale.getTotal())),
                 R.color.primary);
@@ -57,7 +62,8 @@ final class SaleFormat {
         body.append('\n').append(context.getString(R.string.invoice_total,
                 BanglaNumber.format(sale.getTotal())));
         new MaterialAlertDialogBuilder(context)
-                .setTitle(context.getString(R.string.invoice_title, sale.getInvoiceNo()))
+                .setTitle(sale.getInvoiceNo().isEmpty() ? number(context, sale)
+                        : context.getString(R.string.invoice_title, sale.getInvoiceNo()))
                 .setMessage(body.toString())
                 .setPositiveButton(R.string.ok, null)
                 .show();

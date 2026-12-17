@@ -54,7 +54,8 @@ public class SaleRepositoryTest {
     public void createSalePostsItemsAndReturnsInvoice() throws Exception {
         enqueue(201, Fixtures.ok("{\"invoice\":" + Fixtures.INVOICE + "}"));
 
-        Sale sale = repository.createSale(" করিম ", "", Arrays.asList(new CartLine("f1", 10), new CartLine("f2", 5)));
+        Sale sale = repository.createSale("req-1", " করিম ", "",
+                Arrays.asList(new CartLine("f1", 10), new CartLine("f2", 5)));
 
         assertEquals("SB-0001", sale.getInvoiceNo());
         assertEquals(525.0, sale.getTotal(), 0.0);
@@ -62,6 +63,7 @@ public class SaleRepositoryTest {
         assertEquals("/api/v1/dealer/invoices", request.getPath());
         JsonObject body = JsonParser.parseString(request.getBody().readUtf8()).getAsJsonObject();
         assertEquals("করিম", body.get("buyerName").getAsString());
+        assertEquals("req-1", body.get("requestId").getAsString());
         assertFalse(body.has("buyerPhone"));
         assertEquals("f2", body.getAsJsonArray("items").get(1).getAsJsonObject().get("fertilizerId").getAsString());
         assertEquals(5.0, body.getAsJsonArray("items").get(1).getAsJsonObject().get("quantity").getAsDouble(), 0.0);
@@ -72,7 +74,7 @@ public class SaleRepositoryTest {
         enqueue(400, "{\"success\":false,\"message\":\"Insufficient available stock\","
                 + "\"errors\":[{\"field\":\"items[1].quantity\",\"message\":\"Insufficient available stock\"}]}");
         try {
-            repository.createSale("", "", Collections.singletonList(new CartLine("f1", 999)));
+            repository.createSale("req-1", "", "", Collections.singletonList(new CartLine("f1", 999)));
             fail("expected DataException");
         } catch (DataException e) {
             assertEquals(DataException.Reason.INSUFFICIENT_STOCK, e.getReason());
@@ -82,7 +84,7 @@ public class SaleRepositoryTest {
     @Test
     public void emptyCartIsRejectedWithoutCallingServer() throws Exception {
         try {
-            repository.createSale("", "", Collections.emptyList());
+            repository.createSale("req-1", "", "", Collections.emptyList());
             fail("expected DataException");
         } catch (DataException e) {
             assertEquals(DataException.Reason.EMPTY_CART, e.getReason());
@@ -94,7 +96,7 @@ public class SaleRepositoryTest {
     public void networkFailureDuringSaleIsNetworkReason() throws Exception {
         server.shutdown();
         try {
-            repository.createSale("", "", Collections.singletonList(new CartLine("f1", 1)));
+            repository.createSale("req-1", "", "", Collections.singletonList(new CartLine("f1", 1)));
             fail("expected DataException");
         } catch (DataException e) {
             assertEquals(DataException.Reason.NETWORK, e.getReason());

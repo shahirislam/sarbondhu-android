@@ -7,6 +7,18 @@ public final class NumberInput {
     }
 
     /** Bangla digits become ASCII; spaces are removed. Null becomes "". */
+    /** A Bangladeshi mobile number as 01XXXXXXXXX: Bangla digits, spaces, dashes and +88 removed. */
+    public static String toLocalPhone(String text) {
+        String digits = toAsciiDigits(text).replace("-", "");
+        if (digits.startsWith("+")) {
+            digits = digits.substring(1);
+        }
+        if (digits.startsWith("8801")) {
+            digits = digits.substring(2);
+        }
+        return digits;
+    }
+
     public static String toAsciiDigits(String text) {
         if (text == null) {
             return "";

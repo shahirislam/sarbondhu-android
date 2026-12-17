@@ -111,4 +111,13 @@ public class RemoteMapperTest {
         assertEquals(0L, RemoteMapper.timestamp("not a date"));
         assertEquals(0L, RemoteMapper.timestamp(""));
     }
+
+    @Test
+    public void legacySaleWithoutNumberKeepsItsOwnId() {
+        com.sarbondhu.app.data.model.Sale sale = RemoteMapper.invoice(obj("{\"id\":\"6b21a5\",\"invoiceNo\":null,"
+                + "\"soldAt\":\"2026-12-12T04:30:00.000Z\",\"items\":[]}"));
+
+        assertEquals("6b21a5", sale.getId());
+        assertEquals("", sale.getInvoiceNo());
+    }
 }

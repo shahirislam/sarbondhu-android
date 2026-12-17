@@ -26,6 +26,10 @@ public final class Errors {
                 return R.string.error_dealer_inactive;
             case WRONG_PASSWORD:
                 return R.string.error_wrong_current_password;
+            case SERVER:
+                return R.string.error_server;
+            case INVALID_INPUT:
+                return R.string.error_invalid_input;
             case NETWORK:
                 return R.string.error_network;
             case PHONE_TAKEN:

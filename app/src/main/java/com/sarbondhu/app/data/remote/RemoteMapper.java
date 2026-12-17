@@ -74,7 +74,8 @@ public final class RemoteMapper {
                     str(fertilizer, "name"), unitLabel(str(fertilizer, "unit"))));
         }
         String invoiceNo = str(json, "invoiceNo");
-        return Sale.made(invoiceNo, invoiceNo, null, str(json, "buyerName"), str(json, "buyerPhone"),
+        String id = str(json, "id");
+        return Sale.made(id.isEmpty() ? invoiceNo : id, invoiceNo, null, str(json, "buyerName"), str(json, "buyerPhone"),
                 timestamp(str(json, "soldAt")), items);
     }
 

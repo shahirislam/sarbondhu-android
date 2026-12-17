@@ -44,13 +44,17 @@ public class SaleRepository {
         return instance;
     }
 
-    /** All-or-nothing sale of every cart line on one invoice. */
-    public Sale createSale(String customerName, String customerPhone, List<CartLine> lines)
+    /**
+     * All-or-nothing sale of every cart line on one invoice. Resending the same {@code requestId}
+     * (say after a timeout) returns the first invoice instead of selling twice.
+     */
+    public Sale createSale(String requestId, String customerName, String customerPhone, List<CartLine> lines)
             throws DataException {
         if (lines == null || lines.isEmpty()) {
             throw new DataException(DataException.Reason.EMPTY_CART);
         }
         JsonObject body = new JsonObject();
+        putIfText(body, "requestId", requestId);
         putIfText(body, "buyerName", customerName);
         putIfText(body, "buyerPhone", customerPhone);
         JsonArray items = new JsonArray();

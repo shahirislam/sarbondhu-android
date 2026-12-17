@@ -27,9 +27,9 @@ public class DealerFormViewModel extends AndroidViewModel {
 
     static final int MIN_PASSWORD_LENGTH = 8;
     /** 11-digit Bangladeshi mobile number, optionally with +88. */
-    private static final String PHONE_PATTERN = "^(\\+?88)?01[3-9]\\d{8}$";
+    private static final String PHONE_PATTERN = "^01[3-9]\\d{8}$";
 
-    /** True for an 11-digit Bangladeshi mobile number (ASCII digits), optionally with +88. */
+    /** True for 01XXXXXXXXX; normalise with {@link NumberInput#toLocalPhone} first. */
     static boolean isValidPhone(String phone) {
         return phone != null && phone.matches(PHONE_PATTERN);
     }
@@ -102,7 +102,7 @@ public class DealerFormViewModel extends AndroidViewModel {
         if (Boolean.TRUE.equals(saving.getValue())) {
             return;
         }
-        String phone = NumberInput.toAsciiDigits(phoneText).trim();
+        String phone = NumberInput.toLocalPhone(phoneText);
         Map<Field, Integer> errors = new EnumMap<>(Field.class);
         require(errors, Field.SHOP_NAME, shopName);
         require(errors, Field.OWNER_NAME, ownerName);
@@ -111,8 +111,12 @@ public class DealerFormViewModel extends AndroidViewModel {
         }
         require(errors, Field.DISTRICT, district);
         require(errors, Field.UPAZILA, upazila);
+        minLength(errors, Field.OWNER_NAME, ownerName, 2);
+        minLength(errors, Field.SHOP_NAME, shopName, 2);
         require(errors, Field.ADDRESS, address);
+        minLength(errors, Field.ADDRESS, address, 5);
         require(errors, Field.LICENSE, licenseNumber);
+        minLength(errors, Field.LICENSE, licenseNumber, 2);
         if (dealerId == null && password.length() < MIN_PASSWORD_LENGTH) {
             errors.put(Field.PASSWORD, R.string.error_password_short);
         }
@@ -169,6 +173,13 @@ public class DealerFormViewModel extends AndroidViewModel {
             }
         });
         return 0;
+    }
+
+    /** Same minimum lengths the server checks, so the common mistakes get a field error here. */
+    private static void minLength(Map<Field, Integer> errors, Field field, String value, int min) {
+        if (!errors.containsKey(field) && !value.trim().isEmpty() && value.trim().length() < min) {
+            errors.put(field, min == 5 ? R.string.error_too_short_5 : R.string.error_too_short_2);
+        }
     }
 
     private static void require(Map<Field, Integer> errors, Field field, String value) {

@@ -47,4 +47,14 @@ public class NumberInputTest {
         assertEquals("01810000001", NumberInput.toAsciiDigits("01810 000001"));
         assertEquals("", NumberInput.toAsciiDigits(null));
     }
+
+    @Test
+    public void phoneBecomesLocalElevenDigits() {
+        assertEquals("01810000001", NumberInput.toLocalPhone("01810000001"));
+        assertEquals("01810000001", NumberInput.toLocalPhone("+8801810000001"));
+        assertEquals("01810000001", NumberInput.toLocalPhone("8801810000001"));
+        assertEquals("01810000001", NumberInput.toLocalPhone(" 01810-000001 "));
+        assertEquals("01810000001", NumberInput.toLocalPhone("০১৮১০০০০০০১"));
+        assertEquals("", NumberInput.toLocalPhone(null));
+    }
 }

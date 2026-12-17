@@ -75,7 +75,7 @@ public class AuthRepository {
     /** Network failures throw IOException; refused logins come back as an outcome. */
     public LoginOutcome login(Role role, String phone, String password) throws IOException {
         JsonObject body = new JsonObject();
-        body.addProperty("phone", NumberInput.toAsciiDigits(phone));
+        body.addProperty("phone", NumberInput.toLocalPhone(phone));
         body.addProperty("password", password);
 
         JsonObject data;

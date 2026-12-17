@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -55,6 +56,8 @@ public class NewSaleViewModel extends AndroidViewModel {
     private final MutableLiveData<Event<Sale>> completed = new MutableLiveData<>();
     private final MutableLiveData<Event<Integer>> message = new MutableLiveData<>();
     private final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
+    /** Same id for every retry of one unchanged cart, so the server never books it twice. */
+    private String requestId;
 
     public NewSaleViewModel(@NonNull Application application) {
         super(application);
@@ -120,7 +123,7 @@ public class NewSaleViewModel extends AndroidViewModel {
             return R.string.error_more_than_stock;
         }
         next.add(new CartEntry(row, total));
-        cart.setValue(next);
+        setCart(next);
         return 0;
     }
 
@@ -131,7 +134,7 @@ public class NewSaleViewModel extends AndroidViewModel {
                 next.add(entry);
             }
         }
-        cart.setValue(next);
+        setCart(next);
     }
 
     public double getCartTotal() {
@@ -154,10 +157,15 @@ public class NewSaleViewModel extends AndroidViewModel {
             message.setValue(new Event<>(R.string.error_empty_cart));
             return;
         }
+        if (requestId == null) {
+            requestId = UUID.randomUUID().toString();
+        }
+        String attempt = requestId;
         saving.setValue(true);
         executor.execute(() -> {
             try {
-                Sale sale = sales.createSale(customerName, customerPhone, lines);
+                Sale sale = sales.createSale(attempt, customerName, customerPhone, lines);
+                requestId = null;
                 cart.postValue(Collections.emptyList()); // adding is blocked while saving
                 completed.postValue(new Event<>(sale));
             } catch (DataException e) {
@@ -170,6 +178,12 @@ public class NewSaleViewModel extends AndroidViewModel {
             }
             saving.postValue(false);
         });
+    }
+
+    /** Any change to the cart makes the next checkout a new sale. */
+    private void setCart(List<CartEntry> entries) {
+        requestId = null;
+        cart.setValue(entries);
     }
 
     private List<CartEntry> currentCart() {

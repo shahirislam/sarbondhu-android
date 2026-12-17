@@ -4,13 +4,14 @@ import com.sarbondhu.app.data.remote.ApiException;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** A business rule refused a change. The UI maps the reason to a Bangla message. */
 public class DataException extends Exception {
 
     public enum Reason { NOT_FOUND, NEGATIVE_STOCK, INVALID_AMOUNT,
         INSUFFICIENT_STOCK, EMPTY_CART, DEALER_INACTIVE, WRONG_PASSWORD,
-        NETWORK, PHONE_TAKEN, LICENSE_TAKEN, SESSION_EXPIRED }
+        NETWORK, PHONE_TAKEN, LICENSE_TAKEN, SESSION_EXPIRED, SERVER, INVALID_INPUT }
 
     private final Reason reason;
 
@@ -36,33 +37,47 @@ public class DataException extends Exception {
     private static Reason reasonFor(ApiException e) {
         String message = e.getServerMessage().toLowerCase(Locale.ROOT);
         List<String> fields = e.getFieldErrors();
-        switch (e.getStatus()) {
-            case 401:
-                return Reason.SESSION_EXPIRED;
-            case 403:
-                return message.contains("deactivated") || message.contains("approved")
-                        ? Reason.DEALER_INACTIVE : Reason.SESSION_EXPIRED;
-            case 404:
-                return Reason.NOT_FOUND;
-            case 409:
-                if (fields.contains("phone")) {
-                    return Reason.PHONE_TAKEN;
-                }
-                if (fields.contains("licenseNumber")) {
-                    return Reason.LICENSE_TAKEN;
-                }
-                return Reason.INVALID_AMOUNT;
-            default:
-                if (message.contains("insufficient")) {
-                    return Reason.INSUFFICIENT_STOCK;
-                }
-                if (message.contains("below zero")) {
-                    return Reason.NEGATIVE_STOCK;
-                }
-                if (fields.contains("currentPassword")) {
-                    return Reason.WRONG_PASSWORD;
-                }
-                return Reason.INVALID_AMOUNT;
+        int status = e.getStatus();
+        if (status == 401) {
+            return Reason.SESSION_EXPIRED;
         }
+        if (status == 403) {
+            return message.contains("deactivated") || message.contains("approved")
+                    ? Reason.DEALER_INACTIVE : Reason.SESSION_EXPIRED;
+        }
+        if (status == 404) {
+            return Reason.NOT_FOUND;
+        }
+        if (status == 409) {
+            if (fields.contains("phone")) {
+                return Reason.PHONE_TAKEN;
+            }
+            if (fields.contains("licenseNumber")) {
+                return Reason.LICENSE_TAKEN;
+            }
+            return Reason.SERVER;
+        }
+        if (status >= 500 || status == 429) {
+            return Reason.SERVER;
+        }
+        if (message.contains("insufficient")) {
+            return Reason.INSUFFICIENT_STOCK;
+        }
+        if (message.contains("below zero")) {
+            return Reason.NEGATIVE_STOCK;
+        }
+        if (fields.contains("currentPassword")) {
+            return Reason.WRONG_PASSWORD;
+        }
+        for (String field : fields) {
+            if (AMOUNT_FIELD.matcher(field).find()) {
+                return Reason.INVALID_AMOUNT;
+            }
+        }
+        return Reason.INVALID_INPUT;
     }
+
+    /** Field names that carry a quantity or price. */
+    private static final Pattern AMOUNT_FIELD =
+            Pattern.compile("(?i)(quantity|price|delta|amount)");
 }

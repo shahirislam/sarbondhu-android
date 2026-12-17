@@ -213,4 +213,9 @@
     <string name="activity_stock_set">মজুদ সেট: %s</string>
     <string name="activity_stock_adjusted">মজুদ সমন্বয়: %s</string>
     <string name="activity_sale_created">নতুন বিক্রয়: %s</string>
+    <string name="error_server">সার্ভারে সমস্যা হয়েছে, একটু পরে আবার চেষ্টা করুন</string>
+    <string name="error_invalid_input">কিছু তথ্য সঠিক নয়, আবার দেখে নিন</string>
+    <string name="error_too_short_2">কমপক্ষে ২ অক্ষর লিখুন</string>
+    <string name="error_too_short_5">কমপক্ষে ৫ অক্ষর লিখুন</string>
+    <string name="invoice_none">পুরনো বিক্রয়</string>
 </resources>
