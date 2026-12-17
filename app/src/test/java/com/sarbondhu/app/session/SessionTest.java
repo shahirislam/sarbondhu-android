@@ -42,4 +42,13 @@ public class SessionTest {
         assertTrue(Session.get().isDealer());
         assertFalse(Session.get().isAdmin());
     }
+
+    @Test
+    public void keepsTokenUntilLogout() {
+        Session.get().login(Role.ADMIN, 1, "অ্যাডমিন", "token-1");
+        assertEquals("token-1", Session.get().getToken());
+
+        Session.get().logout();
+        org.junit.Assert.assertNull(Session.get().getToken());
+    }
 }

@@ -10,6 +10,7 @@ public final class Session {
     private Role role;
     private int userId;
     private String displayName = "";
+    private String token;
 
     private Session() {
     }
@@ -19,15 +20,21 @@ public final class Session {
     }
 
     public synchronized void login(Role role, int userId, String displayName) {
+        login(role, userId, displayName, null);
+    }
+
+    public synchronized void login(Role role, int userId, String displayName, String token) {
         this.role = role;
         this.userId = userId;
         this.displayName = displayName;
+        this.token = token;
     }
 
     public synchronized void logout() {
         role = null;
         userId = 0;
         displayName = "";
+        token = null;
     }
 
     public synchronized boolean isLoggedIn() {
@@ -44,6 +51,11 @@ public final class Session {
 
     public synchronized int getUserId() {
         return userId;
+    }
+
+    /** JWT from the server, or null when logged out. */
+    public synchronized String getToken() {
+        return token;
     }
 
     public synchronized String getDisplayName() {

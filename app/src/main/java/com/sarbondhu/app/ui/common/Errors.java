@@ -28,6 +28,14 @@ public final class Errors {
                 return R.string.error_dealer_inactive;
             case WRONG_PASSWORD:
                 return R.string.error_wrong_current_password;
+            case NETWORK:
+                return R.string.error_network;
+            case PHONE_TAKEN:
+                return R.string.error_phone_taken;
+            case LICENSE_TAKEN:
+                return R.string.error_license_taken;
+            case SESSION_EXPIRED:
+                return R.string.error_session_expired;
             default:
                 return R.string.error_not_found_item;
         }
