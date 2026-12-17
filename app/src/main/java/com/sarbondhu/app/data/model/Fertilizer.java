@@ -5,6 +5,8 @@ import java.util.List;
 
 public class Fertilizer {
 
+    /** Photo address from the server ("/uploads/..." or absolute), or null. */
+    private String imageUrl;
     private String id;
     private String name;
     private String category;
@@ -83,6 +85,14 @@ public class Fertilizer {
     public Fertilizer withId(String newId) {
         return new Fertilizer(newId, name, type, category, npkRatio, description, usage,
                 recommendedCrops, unitPrice, unit);
+    }
+
+    public String getImageUrl() {
+        return imageUrl == null || imageUrl.isEmpty() ? null : imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     private static String orEmpty(String value) {

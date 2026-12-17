@@ -29,10 +29,12 @@ public final class RemoteMapper {
         if (npk.isEmpty()) {
             npk = npkFromComposition(obj(json, "nutrientComposition"));
         }
-        return new Fertilizer(str(json, "_id"), str(json, "name"), str(json, "type"),
+        Fertilizer fertilizer = new Fertilizer(str(json, "_id"), str(json, "name"), str(json, "type"),
                 str(json, "category"), npk, str(json, "description"), str(json, "usage"),
                 strings(json, "recommendedCrops"), num(json, "pricePerUnit"),
                 unitLabel(str(json, "unit")));
+        fertilizer.setImageUrl(photoUrl(json, "image"));
+        return fertilizer;
     }
 
     /** A dealer document (with optional populated {@code user}) as a shop. */
@@ -44,18 +46,25 @@ public final class RemoteMapper {
         }
         boolean active = user == null || !user.has("isActive") || user.get("isActive").isJsonNull()
                 || user.get("isActive").getAsBoolean();
-        return new Shop(str(dealer, "_id"), str(dealer, "shopName"), str(user, "name"), phone,
+        Shop shop = new Shop(str(dealer, "_id"), str(dealer, "shopName"), str(user, "name"), phone,
                 str(dealer, "district"), str(dealer, "upazila"), str(dealer, "shopAddress"),
                 str(dealer, "licenseNumber"), active);
+        shop.setPhotoUrl(photoUrl(dealer, "profilePicture"));
+        return shop;
     }
 
     /** A dealer as the admin edits it: the phone is the one the dealer logs in with. */
     public static Shop dealerAccount(JsonObject dealer) {
         Shop shop = shop(dealer);
         String loginPhone = str(obj(dealer, "user"), "phone");
-        return loginPhone.isEmpty() ? shop : new Shop(shop.getId(), shop.getShopName(), shop.getOwnerName(),
+        if (loginPhone.isEmpty()) {
+            return shop;
+        }
+        Shop account = new Shop(shop.getId(), shop.getShopName(), shop.getOwnerName(),
                 loginPhone, shop.getDistrict(), shop.getUpazila(), shop.getAddress(),
                 shop.getLicenseNumber(), shop.isActive());
+        account.setPhotoUrl(shop.getPhotoUrl());
+        return account;
     }
 
     /** An activity log entry ({@code action, targetName, createdAt}). */
@@ -154,6 +163,12 @@ public final class RemoteMapper {
     }
 
     // ---- small JSON helpers, shared with repositories ----
+
+    /** The {@code secureUrl} of a stored photo object ({@code {publicId, secureUrl}}), or null. */
+    public static String photoUrl(JsonObject json, String key) {
+        String url = str(obj(json, key), "secureUrl");
+        return url.isEmpty() ? null : url;
+    }
 
     public static String str(JsonObject json, String key) {
         if (json == null || !json.has(key) || json.get(key).isJsonNull()) {

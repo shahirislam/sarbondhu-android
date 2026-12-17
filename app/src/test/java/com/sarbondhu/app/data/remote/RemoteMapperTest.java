@@ -120,4 +120,26 @@ public class RemoteMapperTest {
         assertEquals("6b21a5", sale.getId());
         assertEquals("", sale.getInvoiceNo());
     }
+
+    @Test
+    public void fertilizerImageUrlIsRead() {
+        Fertilizer f = RemoteMapper.fertilizer(obj(
+                "{\"_id\":\"f9\",\"name\":\"X\",\"image\":{\"publicId\":\"p\",\"secureUrl\":\"/uploads/f.jpg\"}}"));
+        assertEquals("/uploads/f.jpg", f.getImageUrl());
+    }
+
+    @Test
+    public void missingOrNullImageMeansNoPhoto() {
+        assertEquals(null, RemoteMapper.fertilizer(obj("{\"_id\":\"f9\",\"image\":null}")).getImageUrl());
+        assertEquals(null, RemoteMapper.fertilizer(obj("{\"_id\":\"f9\"}")).getImageUrl());
+    }
+
+    @Test
+    public void dealerPhotoUrlIsReadForShopsAndDealerAccounts() {
+        String json = "{\"_id\":\"d1\",\"shopName\":\"S\",\"user\":{\"name\":\"N\",\"phone\":\"01810000001\"},"
+                + "\"profilePicture\":{\"publicId\":\"p\",\"secureUrl\":\"/uploads/d.jpg\"}}";
+        assertEquals("/uploads/d.jpg", RemoteMapper.shop(obj(json)).getPhotoUrl());
+        assertEquals("/uploads/d.jpg", RemoteMapper.dealerAccount(obj(json)).getPhotoUrl());
+        assertEquals(null, RemoteMapper.shop(obj("{\"_id\":\"d2\",\"profilePicture\":null}")).getPhotoUrl());
+    }
 }

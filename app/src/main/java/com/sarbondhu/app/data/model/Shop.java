@@ -3,6 +3,8 @@ package com.sarbondhu.app.data.model;
 /** A fertilizer shop. Each shop is also a dealer account that logs in with its phone. */
 public class Shop {
 
+    /** Photo address from the server ("/uploads/..." or absolute), or null. */
+    private String photoUrl;
     private String id;
     private String shopName;
     private String ownerName;
@@ -83,6 +85,14 @@ public class Shop {
     /** Missing in JSON means active. */
     public boolean isActive() {
         return active == null || active;
+    }
+
+    public String getPhotoUrl() {
+        return photoUrl == null || photoUrl.isEmpty() ? null : photoUrl;
+    }
+
+    public void setPhotoUrl(String photoUrl) {
+        this.photoUrl = photoUrl;
     }
 
     private static String orEmpty(String value) {
